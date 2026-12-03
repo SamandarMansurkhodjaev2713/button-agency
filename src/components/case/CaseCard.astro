@@ -53,10 +53,6 @@ const c = entry.data;
   .case-card--wide .case-card__media {
     aspect-ratio: 16 / 11;
   }
-  /* the short poster has no room for WEST's phone frame next to the headline number */
-  .case-card--wide :global(.art--west .art__phone) {
-    display: none;
-  }
   .case-card:hover .case-card__media {
     transform: scale(0.985);
   }
@@ -135,9 +131,6 @@ const c = entry.data;
     /* a 16:11 poster is too short on a phone: numbers collide with the artwork */
     .case-card--wide .case-card__media {
       aspect-ratio: 4 / 5;
-    }
-    .case-card--wide :global(.art--west .art__phone) {
-      display: grid;
     }
     .case-card__body {
       grid-template-columns: minmax(0, 1fr) auto;
