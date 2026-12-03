@@ -1,3 +1,58 @@
+# BUTTON — marketing agency in Tashkent
+# Public pages may be crawled, indexed, cited and summarised. Lead form endpoints are not pages.
+
+User-agent: Googlebot
+Allow: /button-agency/
+
+User-agent: Bingbot
+Allow: /button-agency/
+
+User-agent: YandexBot
+Allow: /button-agency/
+
+User-agent: DuckDuckBot
+Allow: /button-agency/
+
+User-agent: Applebot
+Allow: /button-agency/
+
+User-agent: OAI-SearchBot
+Allow: /button-agency/
+
+User-agent: ChatGPT-User
+Allow: /button-agency/
+
+User-agent: PerplexityBot
+Allow: /button-agency/
+
+User-agent: Perplexity-User
+Allow: /button-agency/
+
+User-agent: Claude-SearchBot
+Allow: /button-agency/
+
+User-agent: Claude-User
+Allow: /button-agency/
+
+User-agent: GoogleOther
+Allow: /button-agency/
+
+User-agent: Google-Extended
+Allow: /button-agency/
+
+User-agent: GPTBot
+Allow: /button-agency/
+
+User-agent: ClaudeBot
+Allow: /button-agency/
+
+User-agent: CCBot
+Allow: /button-agency/
+
+User-agent: meta-externalagent
+Allow: /button-agency/
+
 User-agent: *
 Allow: /button-agency/
+
 Sitemap: https://samandarmansurkhodjaev2713.github.io/button-agency/sitemap.xml

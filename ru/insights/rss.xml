@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+  <title>BUTTON — Экспертиза</title>
+  <link>https://samandarmansurkhodjaev2713.github.io/button-agency/ru/insights/</link>
+  <description>Практические материалы BUTTON о маркетинге, SMM, рекламе и лидогенерации в Узбекистане: как выбрать агентство, на каком языке вести соцсети и другое.</description>
+  <language>ru</language>
+  <atom:link href="https://samandarmansurkhodjaev2713.github.io/button-agency/ru/insights/rss.xml" rel="self" type="application/rss+xml"/>
+  <item>
+    <title>Как выбрать маркетинговое агентство в Ташкенте: 12 вопросов до подписания договора</title>
+    <link>https://samandarmansurkhodjaev2713.github.io/button-agency/ru/insights/how-to-choose-marketing-agency-tashkent/</link>
+    <guid isPermaLink="true">https://samandarmansurkhodjaev2713.github.io/button-agency/ru/insights/how-to-choose-marketing-agency-tashkent/</guid>
+    <pubDate>Thu, 03 Dec 2026 00:00:00 GMT</pubDate>
+    <category>Стратегия</category>
+    <description>Чтобы выбрать маркетинговое агентство в Ташкенте, задайте ему до подписания договора 12 конкретных вопросов: за какие бизнес-показатели оно отвечает, на кого оформлены рекламные кабинеты, как часто приходят отчёты, кто делает продакшн и тексты на русском и узбекском, как считается цена и что произойдёт в первые 90 дней. Ответы на них скажут о будущей работе больше, чем портфолио.</description>
+  </item>
+  <item>
+    <title>Лидогенерация при длинном цикле сделки: воронка для недвижимости и сложных продуктов</title>
+    <link>https://samandarmansurkhodjaev2713.github.io/button-agency/ru/insights/lead-generation-long-sales-cycle/</link>
+    <guid isPermaLink="true">https://samandarmansurkhodjaev2713.github.io/button-agency/ru/insights/lead-generation-long-sales-cycle/</guid>
+    <pubDate>Thu, 03 Dec 2026 00:00:00 GMT</pubDate>
+    <category>Лидогенерация</category>
+    <description>При длинном цикле сделки лидогенерация — это не поток дешёвых заявок, а воронка, которая ведёт человека от первого интереса до встречи и покупки. Она держится на контенте, который снимает сомнения, быстром ответе, квалификации заявок и передаче их в CRM. Главные метрики — стоимость квалифицированной заявки, конверсия во встречу и в продажу, а не цена клика.</description>
+  </item>
+  <item>
+    <title>На каком языке вести соцсети бренда в Узбекистане: русский, узбекский или оба</title>
+    <link>https://samandarmansurkhodjaev2713.github.io/button-agency/ru/insights/smm-language-russian-or-uzbek/</link>
+    <guid isPermaLink="true">https://samandarmansurkhodjaev2713.github.io/button-agency/ru/insights/smm-language-russian-or-uzbek/</guid>
+    <pubDate>Thu, 03 Dec 2026 00:00:00 GMT</pubDate>
+    <category>SMM</category>
+    <description>Язык соцсетей бренда в Узбекистане выбирают по аудитории, а не по привычке команды: на каком языке клиенты пишут вам, ищут продукт и смотрят контент. Для многих брендов ответ — оба языка, но с разными задачами: рубрики распределяются заранее, тексты адаптируются, а не переводятся, узбекский пишется в одной графике, а выбор проверяется тестами в рекламе.</description>
+  </item>
+</channel>
+</rss>

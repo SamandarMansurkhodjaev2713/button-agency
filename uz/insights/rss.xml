@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+  <title>BUTTON — Maqolalar</title>
+  <link>https://samandarmansurkhodjaev2713.github.io/button-agency/uz/insights/</link>
+  <description>BUTTONning O‘zbekistonda marketing, SMM, reklama va lidlar haqidagi amaliy maqolalari: agentlikni qanday tanlash, ijtimoiy tarmoqlar tili va boshqalar.</description>
+  <language>uz</language>
+  <atom:link href="https://samandarmansurkhodjaev2713.github.io/button-agency/uz/insights/rss.xml" rel="self" type="application/rss+xml"/>
+  <item>
+    <title>Toshkentda marketing agentligini qanday tanlash: shartnomadan oldin 12 savol</title>
+    <link>https://samandarmansurkhodjaev2713.github.io/button-agency/uz/insights/how-to-choose-marketing-agency-tashkent/</link>
+    <guid isPermaLink="true">https://samandarmansurkhodjaev2713.github.io/button-agency/uz/insights/how-to-choose-marketing-agency-tashkent/</guid>
+    <pubDate>Thu, 03 Dec 2026 00:00:00 GMT</pubDate>
+    <category>Strategiya</category>
+    <description>Toshkentda marketing agentligini tanlash uchun shartnoma imzolashdan oldin unga 12 ta aniq savol bering: qaysi biznes ko‘rsatkichlari uchun javob beradi, reklama kabinetlari kimning nomiga ochiladi, hisobotlar qanchalik tez-tez keladi, prodakshn hamda rus va o‘zbek tilidagi matnlarni kim tayyorlaydi, narx qanday hisoblanadi va dastlabki 90 kunda nima bo‘ladi. Bu javoblar portfoliodan ko‘ra ko‘proq narsani ko‘rsatadi.</description>
+  </item>
+  <item>
+    <title>Uzoq sotuv siklida lidogeneratsiya: ko‘chmas mulk va murakkab mahsulotlar uchun voronka</title>
+    <link>https://samandarmansurkhodjaev2713.github.io/button-agency/uz/insights/lead-generation-long-sales-cycle/</link>
+    <guid isPermaLink="true">https://samandarmansurkhodjaev2713.github.io/button-agency/uz/insights/lead-generation-long-sales-cycle/</guid>
+    <pubDate>Thu, 03 Dec 2026 00:00:00 GMT</pubDate>
+    <category>Lidogeneratsiya</category>
+    <description>Uzoq sotuv siklida lidogeneratsiya — arzon arizalar oqimi emas, balki insonni birinchi qiziqishdan uchrashuv va xaridgacha olib boradigan voronka. U shubhalarni yo‘qotadigan kontent, tezkor javob, arizalarni saralash va ularni CRMga uzatishga tayanadi. Asosiy metrikalar — klik narxi emas, saralangan ariza narxi, uchrashuvga va sotuvga konversiya.</description>
+  </item>
+  <item>
+    <title>Brend ijtimoiy tarmoqlari qaysi tilda bo‘lishi kerak: rus, o‘zbek yoki ikkalasi</title>
+    <link>https://samandarmansurkhodjaev2713.github.io/button-agency/uz/insights/smm-language-russian-or-uzbek/</link>
+    <guid isPermaLink="true">https://samandarmansurkhodjaev2713.github.io/button-agency/uz/insights/smm-language-russian-or-uzbek/</guid>
+    <pubDate>Thu, 03 Dec 2026 00:00:00 GMT</pubDate>
+    <category>SMM</category>
+    <description>O‘zbekistonda brend ijtimoiy tarmoqlari tili jamoa odatiga qarab emas, auditoriyaga qarab tanlanadi: mijozlar sizga qaysi tilda yozadi, mahsulotni qaysi tilda qidiradi va kontentni qaysi tilda ko‘radi. Ko‘plab brendlar uchun javob — ikkala til, lekin turli vazifalar bilan: rubrikalar oldindan taqsimlanadi, matnlar tarjima qilinmaydi, moslashtiriladi, o‘zbek tili bitta yozuvda yoziladi, tanlov esa reklama testlari bilan tekshiriladi.</description>
+  </item>
+</channel>
+</rss>

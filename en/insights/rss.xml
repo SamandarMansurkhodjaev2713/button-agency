@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+  <title>BUTTON — Insights</title>
+  <link>https://samandarmansurkhodjaev2713.github.io/button-agency/en/insights/</link>
+  <description>Practical articles from BUTTON on marketing, social media, advertising and lead generation in Uzbekistan: choosing an agency, content language and more.</description>
+  <language>en</language>
+  <atom:link href="https://samandarmansurkhodjaev2713.github.io/button-agency/en/insights/rss.xml" rel="self" type="application/rss+xml"/>
+  <item>
+    <title>How to choose a marketing agency in Tashkent: 12 questions to ask before you sign</title>
+    <link>https://samandarmansurkhodjaev2713.github.io/button-agency/en/insights/how-to-choose-marketing-agency-tashkent/</link>
+    <guid isPermaLink="true">https://samandarmansurkhodjaev2713.github.io/button-agency/en/insights/how-to-choose-marketing-agency-tashkent/</guid>
+    <pubDate>Thu, 03 Dec 2026 00:00:00 GMT</pubDate>
+    <category>Strategy</category>
+    <description>To choose a marketing agency in Tashkent, ask it 12 specific questions before you sign: which business metrics it will own, whose name the ad accounts are registered in, how often reports arrive, who handles production and copy in Russian and Uzbek, how the price is built and what happens in the first 90 days. The answers will tell you more about the work ahead than any portfolio.</description>
+  </item>
+  <item>
+    <title>Lead generation for long sales cycles: a funnel for real estate and complex products</title>
+    <link>https://samandarmansurkhodjaev2713.github.io/button-agency/en/insights/lead-generation-long-sales-cycle/</link>
+    <guid isPermaLink="true">https://samandarmansurkhodjaev2713.github.io/button-agency/en/insights/lead-generation-long-sales-cycle/</guid>
+    <pubDate>Thu, 03 Dec 2026 00:00:00 GMT</pubDate>
+    <category>Lead generation</category>
+    <description>With a long sales cycle, lead generation is not a stream of cheap leads but a funnel that takes a person from first interest to a meeting and a purchase. It relies on content that removes doubts, a fast response, lead qualification and handoff to your CRM. The key metrics are cost per qualified lead, lead-to-meeting and lead-to-sale conversion — not cost per click.</description>
+  </item>
+  <item>
+    <title>Russian, Uzbek or both: choosing your brand’s social media language in Uzbekistan</title>
+    <link>https://samandarmansurkhodjaev2713.github.io/button-agency/en/insights/smm-language-russian-or-uzbek/</link>
+    <guid isPermaLink="true">https://samandarmansurkhodjaev2713.github.io/button-agency/en/insights/smm-language-russian-or-uzbek/</guid>
+    <pubDate>Thu, 03 Dec 2026 00:00:00 GMT</pubDate>
+    <category>SMM</category>
+    <description>Choose the language of your brand’s social media in Uzbekistan by audience, not by team habit: which language customers use to message you, search for your product and watch content. For many brands the answer is both languages with different jobs: content pillars are assigned in advance, copy is adapted rather than translated, Uzbek is written in one script, and the choice is tested in advertising.</description>
+  </item>
+</channel>
+</rss>
