@@ -299,6 +299,10 @@ h2 em,
 .prose > * + * {
   margin-top: 1.1em;
 }
+/* the block above already provides the spacing; a leading heading must not add its own */
+.prose > :first-child {
+  margin-top: 0;
+}
 .prose h2 {
   font-size: clamp(1.6rem, 2.6vw, 2.4rem);
   letter-spacing: -0.03em;

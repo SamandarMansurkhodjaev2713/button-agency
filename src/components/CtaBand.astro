@@ -135,6 +135,17 @@ const text = Astro.props.text ?? d.home.finalText;
     opacity: 0.75;
   }
   .cta__form {
+    /* the card sits on the red band but is a paper surface: restore the paper theme tokens,
+       otherwise steps, placeholders and hints inherit the band's white text */
+    --bg: var(--paper);
+    --fg: var(--ink);
+    --muted: #5b5852;
+    --line: rgb(13 13 15 / 0.14);
+    --line-strong: rgb(13 13 15 / 0.32);
+    --surface: rgb(13 13 15 / 0.04);
+    --surface-2: rgb(13 13 15 / 0.07);
+    --accent-text: var(--red-ui);
+    color-scheme: light;
     border-radius: var(--radius-lg);
     background: var(--paper);
     color: var(--ink);
