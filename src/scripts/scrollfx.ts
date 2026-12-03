@@ -1,10 +1,11 @@
 import { motionAllowed } from './prefs';
-import { onTick } from './smooth';
+import { onScroll } from './smooth';
 
 /**
  * Scroll-linked progress for a handful of elements. Each [data-progress] element receives
  * --p (0 → 1) as it travels through the viewport; CSS does the rest (parallax, fills, pinned tracks).
- * Only elements near the viewport are measured each frame.
+ * Only elements near the viewport are measured, and only when the page actually scrolls or
+ * resizes — an idle page runs no per-frame JavaScript.
  */
 type Item = { el: HTMLElement; mode: string; last: number; visible: boolean };
 
@@ -19,22 +20,35 @@ export function initScrollFx() {
         const it = items.find((i) => i.el === e.target);
         if (it) it.visible = e.isIntersecting;
       }
+      kick();
     },
     { rootMargin: '20% 0px 20% 0px' },
   );
   items.forEach((i) => io.observe(i.el));
 
+  // scroll callbacks already run in the frame (Lenis inside rAF, native scroll before rAF),
+  // so compute synchronously there; other triggers are coalesced into the next frame
+  let queued = false;
+  const kick = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      compute();
+    });
+  };
   const compute = () => {
     const vh = innerHeight;
     for (const it of items) {
       if (!it.visible) continue;
       const r = it.el.getBoundingClientRect();
       let p: number;
-      if (it.mode === 'pin') {
+      const total = r.height - vh;
+      if (it.mode === 'pin' && total > 0) {
         // sticky track: 0 when top hits viewport top, 1 when bottom hits viewport bottom
-        const total = r.height - vh;
-        p = total > 0 ? -r.top / total : 0;
-      } else if (it.mode === 'enter') {
+        p = -r.top / total;
+      } else if (it.mode === 'enter' || it.mode === 'pin') {
+        // (a "pin" that is not pinned on this screen, e.g. phones, reveals like "enter")
         // 0 when top enters bottom of viewport, 1 when top reaches 35% from top
         p = (vh - r.top) / (vh * 0.65);
       } else {
@@ -52,8 +66,8 @@ export function initScrollFx() {
   if (!motionAllowed()) {
     items.forEach((it) => it.el.style.setProperty('--p', it.mode === 'pin' ? '0' : '1'));
     // pinned tracks still need progress for horizontal scroll to be reachable
-    if (items.some((i) => i.mode === 'pin')) onTick(compute);
-    return;
+    if (!items.some((i) => i.mode === 'pin')) return;
   }
-  onTick(compute);
+  onScroll(compute);
+  addEventListener('resize', kick, { passive: true });
 }

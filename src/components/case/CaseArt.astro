@@ -1,142 +1,393 @@
 ---
+/**
+ * Case cover — an art-directed poster per case, built only from the case's own published data
+ * (headline metric, second stat, client logo, campaign photo). Layers move with the pointer
+ * (tilt + glare) on desktop and with scroll on touch screens; each world has its own live motion
+ * that runs only while the cover is on screen. Purely decorative: aria-hidden.
+ */
 import { url } from '~/i18n/locales';
 
+type Stat = { value: string; label: string };
 interface Props {
   art: 'tenge' | 'cinema' | 'dreamland' | 'west' | 'bank';
   client: string;
-  metric: { value: string; label: string };
+  metric: Stat;
+  stats?: Stat[];
+  logo?: string;
   image?: string;
   variant?: 'card' | 'hero';
   vt?: string;
 }
-const { art, client, metric, image, variant = 'card', vt } = Astro.props;
-const dots = Array.from({ length: 42 }, (_, i) => i);
+const { art, client, metric, stats = [], logo, image, variant = 'card', vt } = Astro.props;
+const second = stats.find((s) => s.value !== metric.value);
+
+// deterministic pseudo-random so every build renders the same poster
+let seed = [...client].reduce((a, ch) => a + ch.charCodeAt(0), 7);
+const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+
+// Tenge Bank: 100 leads, ~11 convert (11.2 %)
+const lit = new Set<number>();
+while (lit.size < 11) lit.add(Math.floor(rnd() * 100));
+const matrix = Array.from({ length: 100 }, (_, i) => ({ i, on: lit.has(i), d: ((i % 10) + Math.floor(i / 10)) * 0.045 }));
+
+// Dreamland: buildings and windows that light up one by one
+const towers = [
+  { x: 16, w: 58, h: 150 },
+  { x: 82, w: 74, h: 228 },
+  { x: 164, w: 52, h: 120 },
+  { x: 224, w: 80, h: 262 },
+  { x: 312, w: 62, h: 176 },
+  { x: 382, w: 50, h: 108 },
+];
+const windows = towers.flatMap((t) => {
+  const cols = Math.max(2, Math.floor((t.w - 10) / 14));
+  const rows = Math.floor((t.h - 22) / 16);
+  const out: { x: number; y: number; d: number; f: boolean }[] = [];
+  for (let r = 0; r < rows; r++)
+    for (let c = 0; c < cols; c++) {
+      if (rnd() < 0.18) continue;
+      out.push({ x: t.x + 7 + c * 14, y: 300 - t.h + 14 + r * 16, d: rnd() * 3.2, f: rnd() < 0.12 });
+    }
+  return out;
+});
+
+// Cinematica: dust in the projector beam
+const dust = Array.from({ length: 16 }, () => ({ x: 30 + rnd() * 65, y: rnd() * 80, s: 0.4 + rnd() * 1.1, d: rnd() * 6, t: 5 + rnd() * 6 }));
+
+// WEST: equaliser bars
+const bars = Array.from({ length: 22 }, () => ({ d: rnd() * -1.2, t: 0.7 + rnd() * 0.9 }));
 ---
 
-<div class:list={['art', `art--${art}`, `art--${variant}`]} aria-hidden="true" style={vt ? `view-transition-name:${vt}` : undefined}>
+<div
+  class:list={['art', `art--${art}`, `art--${variant}`]}
+  aria-hidden="true"
+  data-art
+  data-progress="view"
+  style={vt ? `view-transition-name:${vt}` : undefined}
+>
   {
     art === 'tenge' && (
       <>
-        <img class="art__photo" src={url(image ?? '/assets/cases/tenge-3d-detail.webp')} alt="" loading={variant === 'hero' ? 'eager' : 'lazy'} fetchpriority={variant === 'hero' ? 'high' : undefined} decoding="async" width="607" height="505" />
+        <div class="art__layer art__l1">
+          <img
+            class="art__photo"
+            src={url(image ?? '/assets/cases/tenge-3d-detail.webp')}
+            alt=""
+            loading={variant === 'hero' ? 'eager' : 'lazy'}
+            fetchpriority={variant === 'hero' ? 'high' : undefined}
+            decoding="async"
+            width="607"
+            height="505"
+          />
+        </div>
         <div class="art__grade" />
-        <span class="art__big">3D</span>
-        <span class="art__tag">Naked Eye · Outdoor</span>
+        <div class="art__layer art__l2 art__floor" />
+        <div class="art__layer art__l3 art__big art__big--extrude">
+          {metric.value}
+        </div>
       </>
     )
   }
   {
     art === 'bank' && (
       <>
-        <div class="art__dots">
-          {dots.map((i) => (
-            <span style={`--i:${i}`} />
+        <div class="art__layer art__l1 art__aura" />
+        <div class="art__layer art__l2 art__matrix">
+          {matrix.map((m) => (
+            <span class:list={[m.on && 'on']} style={`--d:${m.d.toFixed(2)}s`} />
           ))}
         </div>
-        <span class="art__big">{metric.value}</span>
-        <span class="art__tag">{metric.label}</span>
+        <div class="art__layer art__l3 art__big">{metric.value}</div>
       </>
     )
   }
   {
     art === 'cinema' && (
       <>
-        <div class="art__beam" />
-        <div class="art__perf art__perf--top" />
-        <div class="art__perf art__perf--bottom" />
-        <span class="art__big">
-          <em>0</em>
-          <span class="art__arrow">→</span>33k
-        </span>
-        <span class="art__tag">{metric.label}</span>
+        <div class="art__film" />
+        <div class="art__layer art__l1 art__beam" />
+        <div class="art__layer art__l2 art__dust">
+          {dust.map((p) => (
+            <span style={`--x:${p.x.toFixed(1)}%;--y:${p.y.toFixed(1)}%;--s:${p.s.toFixed(2)};--d:${p.d.toFixed(2)}s;--t:${p.t.toFixed(2)}s`} />
+          ))}
+        </div>
+        <div class="art__layer art__l3 art__big art__big--cinema">
+          <span class="art__zero">0</span>
+          <span class="art__arrow">→</span>
+          <span class="art__warm">33k</span>
+        </div>
       </>
     )
   }
   {
     art === 'dreamland' && (
       <>
-        <svg class="art__arch" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice">
-          <g fill="none" stroke="currentColor" stroke-width="1">
-            <path d="M40 300V120h70v180M110 300V60h90v240M200 300V150h60v150M260 300V90h80v210M340 300V170h40v130" />
-            <path d="M40 140h70M40 160h70M40 180h70M40 200h70M40 220h70M40 240h70M40 260h70M40 280h70" opacity=".55" />
-            <path d="M110 80h90M110 100h90M110 120h90M110 140h90M110 160h90M110 180h90M110 200h90M110 220h90M110 240h90M110 260h90M110 280h90" opacity=".55" />
-            <path d="M260 110h80M260 130h80M260 150h80M260 170h80M260 190h80M260 210h80M260 230h80M260 250h80M260 270h80" opacity=".55" />
-            <path d="M140 60V300M170 60V300M290 90V300M315 90V300" opacity=".35" />
+        <div class="art__layer art__l1 art__sky">
+          <span class="art__sun" />
+        </div>
+        <svg class="art__layer art__l2 art__city" viewBox="0 0 450 300" preserveAspectRatio="xMidYMax slice">
+          <g class="art__towers">
+            {towers.map((t) => (
+              <rect x={t.x} y={300 - t.h} width={t.w} height={t.h} rx="2" />
+            ))}
+          </g>
+          <g class="art__windows">
+            {windows.map((w) => (
+              <rect class:list={[w.f && 'flick']} x={w.x} y={w.y} width="7" height="9" rx="1" style={`--d:${w.d.toFixed(2)}s`} />
+            ))}
           </g>
         </svg>
-        <span class="art__big">{metric.value}</span>
-        <span class="art__tag">{metric.label}</span>
+        <div class="art__haze" />
+        <div class="art__layer art__l3 art__big">{metric.value}</div>
       </>
     )
   }
   {
     art === 'west' && (
       <>
-        <div class="art__stripes" />
-        <span class="art__big">{metric.value}</span>
-        <span class="art__tag">{metric.label}</span>
+        <div class="art__layer art__l1 art__stripes" />
+        <div class="art__layer art__l2 art__phone">
+          <span class="art__play" />
+          <span class="art__eq">
+            {bars.map((b) => (
+              <i style={`--d:${b.d.toFixed(2)}s;--t:${b.t.toFixed(2)}s`} />
+            ))}
+          </span>
+        </div>
+        <div class="art__layer art__l3 art__big art__big--poster">
+          {metric.value}
+        </div>
       </>
     )
   }
-  <span class="art__client">{client}</span>
+
+  <div class="art__top">
+    {
+      logo ? (
+        <span class="art__logo">
+          <img src={url(logo)} alt="" width="400" height="250" loading="lazy" decoding="async" />
+        </span>
+      ) : (
+        <span class="art__client">{client}</span>
+      )
+    }
+    {
+      second && (
+        <span class="art__readout">
+          <b class="num">{second.value}</b>
+          <small>{second.label}</small>
+        </span>
+      )
+    }
+  </div>
+  <span class="art__label">{metric.label}</span>
+  <div class="art__glare" />
 </div>
+
+<script>
+  import { motionAllowed } from '~/scripts/prefs';
+
+  /* live motion only while on screen; tilt + glare on devices with a real pointer */
+  const arts = document.querySelectorAll<HTMLElement>('[data-art]');
+  if (arts.length && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => e.target.classList.toggle('is-live', e.isIntersecting)), {
+      rootMargin: '10% 0px',
+    });
+    arts.forEach((a) => io.observe(a));
+  }
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches && motionAllowed()) {
+    arts.forEach((art) => {
+      const host = (art.closest('a') ?? art) as HTMLElement;
+      let raf = 0;
+      let px = 0.5,
+        py = 0.5;
+      const apply = () => {
+        raf = 0;
+        art.style.setProperty('--rx', `${((0.5 - py) * 7).toFixed(2)}deg`);
+        art.style.setProperty('--ry', `${((px - 0.5) * 9).toFixed(2)}deg`);
+        art.style.setProperty('--mx', (px - 0.5).toFixed(3));
+        art.style.setProperty('--my', (py - 0.5).toFixed(3));
+        art.style.setProperty('--gx', `${(px * 100).toFixed(1)}%`);
+        art.style.setProperty('--gy', `${(py * 100).toFixed(1)}%`);
+      };
+      host.addEventListener('pointermove', (e) => {
+        const r = art.getBoundingClientRect();
+        px = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+        py = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+        art.classList.add('is-tilt');
+        if (!raf) raf = requestAnimationFrame(apply);
+      });
+      host.addEventListener('pointerleave', () => {
+        px = py = 0.5;
+        art.classList.remove('is-tilt');
+        if (!raf) raf = requestAnimationFrame(apply);
+      });
+    });
+  }
+</script>
 
 <style>
   .art {
+    --rx: 0deg;
+    --ry: 0deg;
+    --mx: 0;
+    --my: 0;
+    --gx: 50%;
+    --gy: 30%;
+    --p: 0.5;
+    /* scroll parallax on touch screens: -0.5 … 0.5 while the cover crosses the viewport */
+    --sp: calc(var(--p) - 0.5);
     position: relative;
     container-type: inline-size;
     overflow: hidden;
     border-radius: var(--radius-lg);
     isolation: isolate;
+    content-visibility: auto;
     width: 100%;
     height: 100%;
     color: var(--paper);
-    transform: translateZ(0);
+    transform: perspective(1100px) rotateX(var(--rx)) rotateY(var(--ry));
+    transition: transform 0.9s var(--ease-out);
   }
-  .art > * {
-    transition: transform 1.2s var(--ease-out);
+  .art.is-tilt {
+    transition: transform 0.25s var(--ease-out);
+    will-change: transform;
   }
-  .art__big {
+  /* with a real pointer the layers follow the cursor instead of the scroll */
+  @media (hover: hover) and (pointer: fine) {
+    .art {
+      --sp: 0;
+    }
+  }
+  /* off-screen covers: animations paused (important — the per-world shorthands would otherwise
+     reset play-state to running) and rendering skipped entirely by content-visibility */
+  .art:not(.is-live) * {
+    animation-play-state: paused !important;
+  }
+  .art__layer {
     position: absolute;
-    left: 6cqw;
-    bottom: 11cqw;
-    font-size: 30cqw;
+    inset: 0;
+    transition: transform 0.9s var(--ease-out);
+  }
+  /* depth: farther layers drift less, the headline number drifts most */
+  .art__l1 {
+    transform: translate3d(calc(var(--mx) * -2cqw), calc(var(--my) * -2cqw + var(--sp) * -4cqw), 0) scale(1.08);
+  }
+  .art__l2 {
+    transform: translate3d(calc(var(--mx) * 3cqw), calc(var(--my) * 3cqw + var(--sp) * 3cqw), 0);
+  }
+  .art__l3 {
+    transform: translate3d(calc(var(--mx) * 6cqw), calc(var(--my) * 5cqw + var(--sp) * 8cqw), 0);
+  }
+  .art.is-tilt .art__layer {
+    transition: transform 0.3s var(--ease-out);
+  }
+
+  /* film grain + vignette over everything */
+  .art::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 8;
+    pointer-events: none;
+    background:
+      radial-gradient(120% 90% at 50% 40%, transparent 55%, rgb(0 0 0 / 0.28) 100%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+    mix-blend-mode: overlay;
+    opacity: 0.55;
+  }
+  .art__glare {
+    position: absolute;
+    inset: 0;
+    z-index: 9;
+    pointer-events: none;
+    background: radial-gradient(circle at var(--gx) var(--gy), rgb(255 255 255 / 0.32), transparent 42%);
+    mix-blend-mode: soft-light;
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+  .art.is-tilt .art__glare {
+    opacity: 1;
+  }
+
+  /* shared type */
+  .art__big {
+    inset: auto auto 13cqw 6cqw;
+    font-size: 31cqw;
     font-weight: 650;
     letter-spacing: -0.065em;
     line-height: 0.8;
     white-space: nowrap;
-    z-index: 3;
+    z-index: 4;
   }
-  .art__tag {
+  .art__label {
     position: absolute;
     left: 6.5cqw;
-    bottom: 6cqw;
-    font-size: max(0.8rem, 2.9cqw);
-    letter-spacing: -0.01em;
+    bottom: 6.5cqw;
+    right: 6cqw;
+    z-index: 5;
+    font-size: max(0.78rem, 3cqw);
     font-weight: 560;
-    z-index: 3;
-    opacity: 0.85;
+    letter-spacing: -0.01em;
+    opacity: 0.88;
+  }
+  .art__top {
+    position: absolute;
+    inset: 6cqw 6cqw auto;
+    z-index: 5;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 4cqw;
+  }
+  .art__logo {
+    display: grid;
+    place-items: center;
+    width: max(4.6rem, 24cqw);
+    aspect-ratio: 2 / 1;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 6px 18px -8px rgb(0 0 0 / 0.45);
+    overflow: hidden;
+  }
+  .art__logo img {
+    width: 82%;
+    height: auto;
+    mix-blend-mode: multiply;
   }
   .art__client {
-    position: absolute;
-    left: 6.5cqw;
-    top: 6cqw;
+    padding: 0.4em 0.85em;
+    border-radius: 999px;
+    background: #fff;
+    color: var(--ink);
     font-size: max(0.8rem, 3.2cqw);
     font-weight: 600;
-    letter-spacing: -0.01em;
-    z-index: 3;
-    padding: 0.35em 0.8em;
-    border-radius: 999px;
-    background: rgb(255 255 255 / 0.14);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+  }
+  .art__readout {
+    display: grid;
+    justify-items: end;
+    text-align: right;
+    gap: 0.15rem;
+    max-width: 42%;
+  }
+  .art__readout b {
+    font-size: max(1rem, 6.4cqw);
+    font-weight: 650;
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+  .art__readout small {
+    font-size: max(0.66rem, 2.5cqw);
+    line-height: 1.25;
+    opacity: 0.82;
   }
   .art--hero .art__big {
-    font-size: 22cqw;
+    font-size: 23cqw;
   }
 
-  /* TENGE 24 — real campaign photography, graded green */
+  /* ── TENGE 24 — real campaign footage, Naked-Eye 3D type and a glowing floor ── */
   .art--tenge {
-    background: #0c2a1f;
+    background: #071d15;
   }
   .art__photo {
     position: absolute;
@@ -144,150 +395,371 @@ const dots = Array.from({ length: 42 }, (_, i) => i);
     width: 100%;
     height: 100%;
     object-fit: cover;
-    filter: saturate(1.1) contrast(1.05);
-    transform: scale(1.05);
+    filter: saturate(1.15) contrast(1.08);
+    animation: kenburns 18s ease-in-out infinite alternate;
+  }
+  @keyframes kenburns {
+    to {
+      transform: scale(1.12) translate3d(-2%, -1.5%, 0);
+    }
   }
   .art__grade {
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, rgb(6 30 20 / 0) 30%, rgb(6 30 20 / 0.85) 100%);
     z-index: 1;
+    background:
+      linear-gradient(180deg, rgb(3 16 11 / 0.86) 0%, rgb(4 24 16 / 0.42) 20%, rgb(4 24 16 / 0) 36%, rgb(4 24 16 / 0.6) 62%, rgb(3 16 11 / 0.96) 100%),
+      linear-gradient(90deg, rgb(185 255 106 / 0.12), transparent 60%);
   }
-  .art--tenge .art__big {
-    color: #b9ff6a;
-    text-shadow: 0 0.04em 0.12em rgb(0 0 0 / 0.35);
+  .art__floor {
+    z-index: 2;
+    inset: auto -30% -6% -30%;
+    height: 46%;
+    background:
+      repeating-linear-gradient(90deg, rgb(185 255 106 / 0.5) 0 1px, transparent 1px 7cqw),
+      repeating-linear-gradient(0deg, rgb(185 255 106 / 0.5) 0 1px, transparent 1px 7cqw);
+    transform-origin: 50% 0;
+    transform: perspective(28cqw) rotateX(62deg) translate3d(calc(var(--mx) * 4cqw), 0, 0);
+    mask-image: linear-gradient(180deg, transparent, #000 35%, #000 70%, transparent);
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 35%, #000 70%, transparent);
+    animation: floor 3.5s linear infinite;
+  }
+  @keyframes floor {
+    to {
+      background-position: 0 7cqw, 0 7cqw;
+    }
+  }
+  .art__big--extrude {
+    color: #c6ff70;
+    font-size: 36cqw;
+    text-shadow:
+      0.012em 0.012em 0 #8fd94a,
+      0.024em 0.024em 0 #6cb735,
+      0.036em 0.036em 0 #4e9426,
+      0.048em 0.048em 0 #36701a,
+      0.06em 0.06em 0 #224f10,
+      0.075em 0.09em 0.12em rgb(0 0 0 / 0.55),
+      0 0 0.35em rgb(198 255 112 / 0.35);
   }
 
-  /* TENGE BANK — 40+ qualified leads a day, as a field of lights */
+  /* ── TENGE BANK — 100 leads, 11 convert ── */
   .art--bank {
-    background: radial-gradient(120% 90% at 80% 10%, #1c6b4f 0%, #0b3a2b 45%, #06231a 100%);
+    background: #04140f;
   }
-  .art__dots {
-    position: absolute;
-    right: 6cqw;
-    top: 16cqw;
+  .art__aura {
+    background:
+      radial-gradient(70% 55% at 75% 20%, rgb(40 160 115 / 0.55), transparent 70%),
+      radial-gradient(60% 50% at 10% 100%, rgb(18 90 64 / 0.6), transparent 70%);
+  }
+  .art__matrix {
+    inset: 24cqw 6cqw auto auto;
+    width: 56cqw;
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    gap: 2.2cqw;
-    width: 46cqw;
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+    gap: 1.6cqw;
   }
-  .art__dots span {
+  .art__matrix span {
     aspect-ratio: 1;
     border-radius: 50%;
-    background: rgb(241 238 231 / 0.16);
-    animation: dot 3.6s var(--ease-in-out) infinite;
-    animation-delay: calc(var(--i) * 0.07s);
+    background: rgb(241 238 231 / 0.13);
+    animation: sweep 1.4s var(--ease-out) var(--d) both;
   }
-  @keyframes dot {
-    0%,
-    100% {
-      background: rgb(241 238 231 / 0.16);
+  @keyframes sweep {
+    0% {
+      background: rgb(241 238 231 / 0.13);
       transform: scale(1);
     }
-    40%,
-    60% {
-      background: #7dffbf;
-      transform: scale(1.12);
+    35% {
+      background: #8affc8;
+      transform: scale(1.25);
+    }
+    100% {
+      background: rgb(241 238 231 / 0.13);
+      transform: scale(1);
+    }
+  }
+  .art__matrix span.on {
+    animation:
+      sweep 1.4s var(--ease-out) var(--d) both,
+      convert 2.6s var(--ease-in-out) calc(var(--d) + 1.2s) infinite;
+  }
+  @keyframes convert {
+    0%,
+    100% {
+      background: #8affc8;
+      box-shadow: 0 0 0 0 rgb(138 255 200 / 0.6);
+      transform: scale(1.1);
+    }
+    50% {
+      background: #c9ffe4;
+      box-shadow: 0 0 1.2cqw 0.3cqw rgb(138 255 200 / 0.55);
+      transform: scale(1.3);
     }
   }
   .art--bank .art__big {
-    color: var(--paper);
+    background: linear-gradient(180deg, #ffffff 20%, #9dffd0 120%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
 
-  /* CINEMATICA — projector light, film perforation, zero to 33k */
+  /* ── CINEMATICA — projector beam, dust, rolling film ── */
   .art--cinema {
-    background: #0b0a0c;
+    background: #08070a;
+  }
+  .art__film {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 7cqw;
+    z-index: 2;
+    background: radial-gradient(circle, #08070a 34%, transparent 36%) 50% 0 / 100% 7cqw, #1c181f;
+    animation: film 1.2s linear infinite;
+  }
+  @keyframes film {
+    to {
+      background-position: 50% 7cqw, 0 0;
+    }
   }
   .art__beam {
+    background: conic-gradient(from 205deg at 104% -4%, transparent 0deg, rgb(255 205 140 / 0.5) 14deg, rgb(255 140 90 / 0.18) 34deg, transparent 56deg);
+    filter: blur(5px);
+    animation: flicker 4s steps(1) infinite;
+  }
+  @keyframes flicker {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    12% {
+      opacity: 0.86;
+    }
+    14% {
+      opacity: 1;
+    }
+    52% {
+      opacity: 0.92;
+    }
+    54% {
+      opacity: 1;
+    }
+  }
+  .art__dust span {
     position: absolute;
-    inset: -20% -10% 0 30%;
-    background: conic-gradient(from 200deg at 100% 0%, transparent 0deg, rgb(255 196 120 / 0.38) 18deg, rgb(255 120 80 / 0.12) 40deg, transparent 62deg);
-    filter: blur(6px);
+    left: var(--x);
+    top: var(--y);
+    width: calc(var(--s) * 0.7cqw);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #ffe2b8;
+    opacity: 0;
+    animation: dust var(--t) linear var(--d) infinite;
   }
-  .art__perf {
-    position: absolute;
-    left: 0;
-    right: 0;
-    height: 8cqw;
-    background: radial-gradient(circle at 50% 50%, #0b0a0c 32%, transparent 34%) 0 0 / 7cqw 100%, #1f1c20;
-    background-repeat: repeat-x;
-    opacity: 0.85;
+  @keyframes dust {
+    0% {
+      opacity: 0;
+      transform: translate3d(0, 0, 0);
+    }
+    20%,
+    80% {
+      opacity: 0.8;
+    }
+    100% {
+      opacity: 0;
+      transform: translate3d(-6cqw, 10cqw, 0);
+    }
   }
-  .art__perf--top {
-    top: 0;
+  .art__big--cinema {
+    left: 11cqw;
+    display: flex;
+    align-items: baseline;
+    font-size: 25cqw;
   }
-  .art__perf--bottom {
-    bottom: 0;
-  }
-  .art--cinema .art__big {
-    bottom: 15cqw;
-    color: #ffd7a8;
-    font-size: 24cqw;
-  }
-  .art--cinema .art__big em {
-    font-weight: 300;
-    color: var(--paper);
+  .art__zero {
+    color: transparent;
+    -webkit-text-stroke: 0.4cqw rgb(241 238 231 / 0.85);
+    font-weight: 500;
   }
   .art__arrow {
-    font-weight: 300;
-    font-size: 0.55em;
-    vertical-align: 0.35em;
-    margin-inline: 0.05em 0.08em;
+    font-size: 0.5em;
+    font-weight: 400;
+    margin-inline: 0.06em 0.1em;
     color: var(--red);
+    transform: translateY(-0.35em);
   }
-  .art--cinema .art__tag {
-    bottom: 11cqw;
+  .art__warm {
+    background: linear-gradient(180deg, #fff1db 10%, #ffb36b 75%, #ff6a3d 115%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 0.18em rgb(255 160 90 / 0.35));
   }
-  .art--cinema .art__client {
-    top: 11cqw;
+  .art--cinema .art__top,
+  .art--cinema .art__label {
+    left: 11cqw;
   }
 
-  /* DREAMLAND — dawn sky over a blueprint skyline */
+  /* ── DREAMLAND — dusk over the city, windows light up one by one ── */
   .art--dreamland {
-    background: linear-gradient(180deg, #8fb4d9 0%, #c9d7e3 48%, #f2d3bd 100%);
-    color: #0d1b2e;
+    background: #0e1830;
   }
-  .art__arch {
+  .art__sky {
+    background: linear-gradient(180deg, #13214a 0%, #3a3f78 38%, #b06b86 68%, #f4a77d 100%);
+  }
+  .art__sun {
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    width: 100%;
-    height: 78%;
-    color: #0d1b2e;
-    opacity: 0.55;
+    left: 58%;
+    bottom: 20%;
+    width: 34cqw;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle, #ffd6a0 0%, #ff9f72 45%, transparent 70%);
+    filter: blur(1px);
+    opacity: 0.85;
   }
-  .art--dreamland .art__client {
-    background: rgb(13 27 46 / 0.08);
+  .art__city {
+    width: 100%;
+    height: 100%;
+  }
+  .art__towers rect {
+    fill: #0b1226;
+  }
+  .art__windows rect {
+    fill: #ffd38a;
+    opacity: 0.08;
+    animation: win 0.6s ease-out var(--d) forwards;
+  }
+  .art__windows rect.flick {
+    animation:
+      win 0.6s ease-out var(--d) forwards,
+      flick 3.4s steps(1) calc(var(--d) + 1s) infinite;
+  }
+  @keyframes win {
+    to {
+      opacity: 0.95;
+    }
+  }
+  @keyframes flick {
+    0%,
+    100% {
+      opacity: 0.95;
+    }
+    30% {
+      opacity: 0.15;
+    }
+    36% {
+      opacity: 0.95;
+    }
+  }
+  /* evening haze settles over the lower windows so the number and its label stay readable */
+  .art__haze {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    background: linear-gradient(180deg, transparent 42%, rgb(12 20 42 / 0.62) 70%, rgb(9 15 32 / 0.9) 100%);
+  }
+  .art--dreamland .art__big {
+    color: #fff;
+    text-shadow:
+      0 0.02em 0.18em rgb(9 15 32 / 0.7),
+      0 0.04em 0.4em rgb(255 170 110 / 0.35);
+  }
+  .art--tenge .art__readout,
+  .art--dreamland .art__readout,
+  .art--dreamland .art__label {
+    text-shadow: 0 1px 0.8em rgb(0 0 0 / 0.55);
   }
 
-  /* WEST — mustard poster, organic reach */
+  /* ── WEST — mustard poster, a Reels frame and a live equaliser ── */
   .art--west {
-    background: #f0b417;
+    background: #f2b415;
     color: var(--ink);
   }
   .art__stripes {
+    inset: -20%;
+    background: repeating-linear-gradient(-14deg, transparent 0 5cqw, rgb(13 13 15 / 0.07) 5cqw 6cqw);
+    animation: stripes 6s linear infinite;
+  }
+  @keyframes stripes {
+    to {
+      background-position: 0 -24.6cqw;
+    }
+  }
+  .art__phone {
+    inset: 27cqw 7cqw auto auto;
+    height: 42%;
+    width: auto;
+    aspect-ratio: 9 / 16;
+    border-radius: 4.5cqw;
+    border: 0.7cqw solid var(--ink);
+    background: rgb(13 13 15 / 0.06);
+    display: grid;
+    place-items: center;
+  }
+  .art__play {
+    width: 0;
+    height: 0;
+    border-style: solid;
+    border-width: 4.5cqw 0 4.5cqw 7.5cqw;
+    border-color: transparent transparent transparent var(--ink);
+    margin-left: 1.5cqw;
+  }
+  .art__eq {
     position: absolute;
-    inset: 0;
-    background: repeating-linear-gradient(-12deg, transparent 0 6cqw, rgb(13 13 15 / 0.07) 6cqw 7cqw);
+    left: 3.5cqw;
+    right: 3.5cqw;
+    bottom: 4cqw;
+    height: 9cqw;
+    display: flex;
+    align-items: flex-end;
+    gap: 0.6cqw;
   }
-  .art--west .art__big {
-    font-size: 38cqw;
-    letter-spacing: -0.08em;
+  .art__eq i {
+    flex: 1;
+    height: 100%;
+    border-radius: 0.4cqw;
+    background: var(--red);
+    transform-origin: bottom;
+    animation: eq var(--t) ease-in-out var(--d) infinite alternate;
   }
-  .art--west .art__client {
-    background: rgb(13 13 15 / 0.08);
+  @keyframes eq {
+    from {
+      transform: scaleY(0.15);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
+  .art__big--poster {
+    font-size: 36cqw;
+    letter-spacing: -0.085em;
+    color: var(--ink);
+    text-shadow: 0.035em 0.035em 0 var(--red);
   }
 
-  /* hover: card lifts its content */
-  :global(a:hover) > .art .art__big,
-  :global(a:hover) .art .art__big {
-    transform: translate3d(0, -2%, 0) scale(1.03);
+  @media (prefers-reduced-motion: reduce) {
+    .art,
+    .art * {
+      animation: none !important;
+      transition: none !important;
+    }
+    .art__matrix span.on {
+      background: #8affc8;
+    }
+    .art__windows rect {
+      opacity: 0.95;
+    }
   }
-  :global(a:hover) .art .art__photo {
-    transform: scale(1.1);
+  :global(html.motion-off) .art *,
+  :global(html.motion-off) .art {
+    animation: none !important;
   }
-  :global(a:hover) .art .art__arch {
-    transform: translateY(-3%);
+  :global(html.motion-off) .art__windows rect {
+    opacity: 0.95;
+  }
+  :global(html.motion-off) .art__matrix span.on {
+    background: #8affc8;
   }
 </style>

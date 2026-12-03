@@ -75,7 +75,7 @@ const jsonld = graph(
         <p class="cs-hero__sum intro-up" style="--d:.45s">{c.summary}</p>
       </div>
       <div class="cs-hero__art intro-fade" style="--d:.2s">
-        <CaseArt art={c.art} client={c.client} metric={c.metric} image={c.image} variant="hero" vt={`case-${slug}`} />
+        <CaseArt art={c.art} client={c.client} metric={c.metric} stats={c.stats} logo={c.logo} image={c.image} variant="hero" vt={`case-${slug}`} />
       </div>
       <dl class="cs-meta intro-up" style="--d:.6s">
         <div><dt>{L.client}</dt><dd>{c.client}</dd></div>

@@ -103,9 +103,16 @@ const words = splitWords(h.manifesto);
     color: var(--red);
     margin-block: 0.4rem 0.6rem;
   }
+  /* Phones: no pinning (a sticky 100vh block jumps when the mobile browser bar collapses);
+     the statement reveals word by word as it scrolls in. */
   @media (max-width: 860px) {
     .mf__pin {
-      height: 170vh;
+      height: auto;
+    }
+    .mf__sticky {
+      position: static;
+      height: auto;
+      padding-block: var(--section) 1rem;
     }
     .mf__triad {
       grid-template-columns: minmax(0, 1fr);

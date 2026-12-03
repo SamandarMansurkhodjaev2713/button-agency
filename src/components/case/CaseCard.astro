@@ -22,7 +22,7 @@ const c = entry.data;
 
 <a class:list={['case-card', `case-card--${layout}`]} href={lp(lang, `/work/${slug}/`)} data-cursor={d.cta.open} data-tags={`${c.industry} ${c.services.join(' ')}`}>
   <div class="case-card__media">
-    <CaseArt art={c.art} client={c.client} metric={c.metric} image={c.image} vt={`case-${slug}`} />
+    <CaseArt art={c.art} client={c.client} metric={c.metric} stats={c.stats} logo={c.logo} image={c.image} vt={`case-${slug}`} />
   </div>
   <div class="case-card__body">
     <span class="case-card__idx num">{String(index + 1).padStart(2, '0')}</span>
@@ -48,7 +48,6 @@ const c = entry.data;
   .case-card__media {
     aspect-ratio: 4 / 5;
     border-radius: var(--radius-lg);
-    overflow: hidden;
     transition: transform 0.9s var(--ease-out);
   }
   .case-card--wide .case-card__media {
@@ -62,26 +61,6 @@ const c = entry.data;
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 0.4rem 1.2rem;
     align-items: start;
-  }
-  /* Narrow phones: number and arrow share the top row, text gets the full width. */
-  @media (max-width: 560px) {
-    .case-card__body {
-      grid-template-columns: minmax(0, 1fr) auto;
-    }
-    .case-card__idx {
-      grid-column: 1;
-      grid-row: 1;
-      align-self: center;
-      padding-top: 0;
-    }
-    .case-card__go {
-      grid-column: 2;
-      grid-row: 1;
-    }
-    .case-card__body > div:not(.case-card__metric),
-    .case-card__metric {
-      grid-column: 1 / -1;
-    }
   }
   .case-card__idx {
     font-size: 0.8rem;
@@ -145,5 +124,26 @@ const c = entry.data;
   }
   .case-card:hover .case-card__go :global(svg) {
     transform: rotate(45deg);
+  }
+  /* Narrow phones: number and arrow share the top row, text gets the full width.
+     (Kept last so it wins over the base grid placement above.) */
+  @media (max-width: 560px) {
+    .case-card__body {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .case-card__idx {
+      grid-column: 1;
+      grid-row: 1;
+      align-self: center;
+      padding-top: 0;
+    }
+    .case-card__go {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    .case-card__body > div:not(.case-card__metric),
+    .case-card__metric {
+      grid-column: 1 / -1;
+    }
   }
 </style>

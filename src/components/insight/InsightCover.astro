@@ -73,6 +73,8 @@ const waves = Array.from({ length: 9 }, (_, i) => i);
     background: var(--ink);
     color: var(--paper);
     isolation: isolate;
+    /* skip rendering (and the SVG animations, which run on the main thread) while off-screen */
+    content-visibility: auto;
   }
   .cover--hero {
     aspect-ratio: 16 / 9;

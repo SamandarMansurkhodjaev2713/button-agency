@@ -113,6 +113,11 @@ html.js [data-reveal='stagger'].is-in > * {
   animation: fade 1.4s var(--ease-out) both;
   animation-delay: var(--d, 0.5s);
 }
+html.js:not(.fonts-ready) .intro .w > span,
+html.js:not(.fonts-ready) .intro-up,
+html.js:not(.fonts-ready) .intro-fade {
+  animation-play-state: paused;
+}
 
 /* marquee */
 @keyframes marquee {

@@ -21,6 +21,7 @@ const ru = {
   cta: {
     primary: 'Обсудить проект',
     header: 'Обсудить проект',
+    short: 'Заявка',
     secondary: 'Смотреть кейсы',
     telegram: 'Написать в Telegram',
     call: 'Позвонить',
@@ -324,6 +325,7 @@ const en: Dict = {
   cta: {
     primary: 'Start a project',
     header: 'Start a project',
+    short: 'Enquire',
     secondary: 'See our work',
     telegram: 'Message on Telegram',
     call: 'Call us',
@@ -621,6 +623,7 @@ const uz: Dict = {
   cta: {
     primary: 'Loyihani muhokama qilish',
     header: 'Ariza qoldirish',
+    short: 'Ariza',
     secondary: 'Keyslarni ko‘rish',
     telegram: 'Telegramda yozish',
     call: 'Qo‘ng‘iroq qilish',

@@ -54,6 +54,17 @@ const hasAnalytics = Boolean(analytics.gtmId || analytics.ga4Id || analytics.met
           if (localStorage.getItem('button-motion') === 'off') h.classList.add('motion-off');
           localStorage.setItem('button-lang', h.dataset.lang);
         } catch (e) {}
+        // Hold the hero intro until Onest is in, so the headline never reflows mid-animation
+        // (fallback → web font swap). Never waits longer than 1.2 s.
+        var ready = function () {
+          h.classList.add('fonts-ready');
+        };
+        setTimeout(ready, 1200);
+        if (d.fonts && d.fonts.load) {
+          d.addEventListener('DOMContentLoaded', function () {
+            d.fonts.load('600 64px Onest', h.dataset.lang === 'ru' ? 'Мa' : 'Ma').then(ready, ready);
+          });
+        } else ready();
       })(document);
     </script>
     {preload.map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}

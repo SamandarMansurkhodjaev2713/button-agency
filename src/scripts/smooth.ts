@@ -27,12 +27,17 @@ export const onTick = (fn: TickFn) => {
   return () => ticks.delete(fn);
 };
 
+// The loop sleeps once Lenis has settled and nobody needs ticks, so an idle page renders no frames.
+// Any input that can start a scroll wakes it again.
+let idle = 0;
 function loop(t: number) {
   lenis?.raf(t);
   ticks.forEach((fn) => fn(t));
-  raf = requestAnimationFrame(loop);
+  idle = lenis?.isScrolling || ticks.size ? 0 : idle + 1;
+  raf = idle > 30 ? 0 : requestAnimationFrame(loop);
 }
 function start() {
+  idle = 0;
   if (!raf) raf = requestAnimationFrame(loop);
 }
 
@@ -45,6 +50,8 @@ export function initSmooth(enabled: boolean) {
       notify();
     });
     start();
+    for (const type of ['wheel', 'keydown', 'pointerdown', 'touchstart', 'scroll'] as const)
+      addEventListener(type, start, { passive: true, capture: true });
     // anchor links go through Lenis for consistent easing
     document.addEventListener('click', (e) => {
       const a = (e.target as HTMLElement).closest?.('a[href*="#"]') as HTMLAnchorElement | null;
@@ -55,6 +62,7 @@ export function initSmooth(enabled: boolean) {
       if (!target) return;
       e.preventDefault();
       lenis!.scrollTo(target, { offset: -80 });
+      start();
       history.replaceState(null, '', u.hash);
     });
   } else {
@@ -72,10 +80,16 @@ export function initSmooth(enabled: boolean) {
 }
 
 export function scrollTo(target: number | HTMLElement) {
-  if (lenis) lenis.scrollTo(target as any, { offset: typeof target === 'number' ? 0 : -80 });
+  if (lenis) {
+    lenis.scrollTo(target as any, { offset: typeof target === 'number' ? 0 : -80 });
+    start();
+  }
   else if (typeof target === 'number') window.scrollTo({ top: target, behavior: 'smooth' });
   else target.scrollIntoView({ behavior: 'smooth' });
 }
 
 export const stopScroll = () => lenis?.stop();
-export const startScroll = () => lenis?.start();
+export const startScroll = () => {
+  lenis?.start();
+  start();
+};

@@ -12,7 +12,9 @@ const groups = rows === 2 ? [clients.slice(0, half), clients.slice(half)] : [cli
 ---
 
 <section class="logos" aria-label={title} data-eager-near>
-  <p class="logos__title wrap label muted" data-reveal="fade">{title}</p>
+  <div class="logos__head wrap">
+    <p class="logos__title" data-reveal="fade">{title}</p>
+  </div>
   <div class="logos__rows">
     {
       groups.map((g, gi) => (
@@ -31,60 +33,72 @@ const groups = rows === 2 ? [clients.slice(0, half), clients.slice(half)] : [cli
 </section>
 
 <style>
+  /* An editorial ticker band: hairline-ruled rows of logos drifting in opposite directions. */
   .logos {
-    padding-block: clamp(3rem, 6vw, 5rem);
+    padding-block: clamp(2.5rem, 5vw, 4.5rem);
     overflow: hidden;
   }
+  .logos__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    margin-bottom: clamp(1.1rem, 2.2vw, 1.8rem);
+  }
   .logos__title {
-    margin-bottom: 1.6rem;
+    font-size: clamp(1.05rem, 1.5vw, 1.4rem);
+    font-weight: 560;
+    letter-spacing: -0.02em;
+    max-width: 28ch;
   }
   .logos__rows {
-    display: grid;
-    gap: 0.6rem;
-    mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+    border-block: 1px solid var(--line-strong);
+    mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
   }
   .logos__row {
     display: flex;
     overflow: hidden;
   }
+  .logos__row + .logos__row {
+    border-top: 1px solid var(--line);
+  }
   .logos__track {
     display: flex;
     flex: none;
-    gap: 0.6rem;
-    animation: marquee 70s linear infinite;
+    animation: marquee 60s linear infinite;
   }
   .logos__row--rev .logos__track {
     animation-direction: reverse;
-    animation-duration: 80s;
+    animation-duration: 72s;
   }
   .logos__row:hover .logos__track {
     animation-play-state: paused;
   }
   .logos__track li {
     flex: none;
-    width: clamp(8.5rem, 12vw, 11.5rem);
-    aspect-ratio: 400 / 250;
-    border-radius: 1rem;
-    background: var(--surface);
-    box-shadow: inset 0 0 0 1px var(--line);
+    width: clamp(9.5rem, 14vw, 14rem);
+    aspect-ratio: 400 / 230;
     display: grid;
     place-items: center;
+    border-right: 1px solid var(--line);
     overflow: hidden;
   }
   .logos__track img {
-    width: 92%;
+    width: 84%;
     height: auto;
-    filter: grayscale(1) contrast(1.15);
+    filter: grayscale(1) contrast(1.2);
     mix-blend-mode: multiply;
-    opacity: 0.78;
+    opacity: 0.72;
     transition:
-      filter 0.4s,
-      opacity 0.4s;
+      filter 0.45s,
+      opacity 0.45s,
+      transform 0.6s var(--ease-out);
   }
   .logos__track li:hover img {
     filter: none;
     opacity: 1;
+    transform: scale(1.06);
   }
   :global(html[data-page-theme='ink']) .logos__track img,
   :global([data-theme='ink']) .logos__track img {

@@ -60,8 +60,10 @@ const nav = [
         }
       </div>
       <Btn href={lp(lang, '/contacts/') + '#lead-form'} lead="header" size="small" class="hdr__cta">{d.cta.header}</Btn>
+      <a class="hdr__chip" href={lp(lang, '/contacts/') + '#lead-form'} data-lead="header-mobile"><span class="hdr__chip-dot" aria-hidden="true"></span>{d.cta.short}</a>
       <button class="hdr__burger" type="button" popovertarget="site-menu" aria-label={d.menu}>
-        <span></span><span></span>
+        <span class="hdr__burger-label" aria-hidden="true">{d.menu}</span>
+        <span class="hdr__burger-icon" aria-hidden="true"><i></i><i></i></span>
       </button>
     </div>
   </div>
@@ -120,25 +122,45 @@ const nav = [
       color 0.5s,
       height 0.5s var(--ease-out);
   }
+  /* At the top the header is just type on the page; once scrolled it condenses into a
+     floating pill (blurred surface, inset from the edges) that follows the section theme. */
   .hdr::before {
     content: '';
     position: absolute;
     inset: 0;
-    background: color-mix(in srgb, var(--bg) 94%, transparent);
-    backdrop-filter: blur(16px) saturate(1.4);
-    -webkit-backdrop-filter: blur(16px) saturate(1.4);
-    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    backdrop-filter: blur(18px) saturate(1.5);
+    -webkit-backdrop-filter: blur(18px) saturate(1.5);
+    box-shadow:
+      inset 0 0 0 1px var(--line),
+      0 10px 30px -18px rgb(0 0 0 / 0.35);
     opacity: 0;
-    transition: opacity 0.5s;
+    transition:
+      opacity 0.45s,
+      inset 0.6s var(--ease-out),
+      border-radius 0.6s var(--ease-out);
   }
   :global(html.is-scrolled) .hdr::before {
     opacity: 1;
+    inset: 0.5rem max(0.4rem, calc(var(--gutter) - 0.85rem));
+    border-radius: 999px;
   }
   :global(html.is-scrolled) .hdr {
-    --header-h: 4rem;
+    --header-h: 4.1rem;
   }
   :global(html.hdr-hidden) .hdr {
-    transform: translateY(-100%);
+    transform: translateY(-110%);
+  }
+  :global(html.is-scrolled) .hdr :global(.hdr__cta) {
+    --btn-h: 2.5rem;
+  }
+  :global(html.is-scrolled) .hdr__burger {
+    height: 2.5rem;
+  }
+  :global(html.is-scrolled) .hdr__burger-icon {
+    width: 1.95rem;
+    height: 1.95rem;
   }
   /* brand | nav (true centre) | actions — the nav can disappear without the sides moving */
   .hdr__inner {
@@ -246,46 +268,131 @@ const nav = [
   }
   .hdr__burger {
     display: none;
-    position: relative;
-    width: 2.9rem;
-    height: 2.9rem;
-    border-radius: 50%;
+    align-items: center;
+    gap: 0.7rem;
+    height: 2.75rem;
+    padding: 0 0.3rem 0 1.05rem;
+    border-radius: 999px;
     box-shadow: inset 0 0 0 1px var(--line-strong);
+    font-size: 0.9rem;
+    font-weight: 560;
+    transition:
+      box-shadow 0.3s,
+      background-color 0.3s;
   }
-  .hdr__burger span {
+  .hdr__burger:hover {
+    background: var(--surface-2);
+  }
+  .hdr__burger-icon {
+    position: relative;
+    width: 2.15rem;
+    height: 2.15rem;
+    border-radius: 50%;
+    background: var(--fg);
+    color: var(--bg);
+  }
+  .hdr__burger-icon i {
     position: absolute;
     left: 50%;
-    width: 1.05rem;
-    height: 1.5px;
+    width: 0.95rem;
+    height: 1.6px;
+    border-radius: 2px;
     background: currentColor;
     translate: -50% 0;
     transition: transform 0.4s var(--ease-out);
   }
-  .hdr__burger span:first-child {
-    top: calc(50% - 3px);
+  .hdr__burger-icon i:first-child {
+    top: calc(50% - 3.5px);
   }
-  .hdr__burger span:last-child {
-    top: calc(50% + 3px);
+  .hdr__burger-icon i:last-child {
+    top: calc(50% + 2px);
   }
-  .hdr__burger:hover span:first-child {
+  .hdr__burger:hover .hdr__burger-icon i:first-child {
     transform: translateX(-2px);
   }
-  .hdr__burger:hover span:last-child {
+  .hdr__burger:hover .hdr__burger-icon i:last-child {
     transform: translateX(2px);
   }
-
+  /* phones: a compact enquiry chip in the header (the hero has no buttons) */
+  .hdr__chip {
+    display: none;
+    align-items: center;
+    gap: 0.45rem;
+    height: 2.5rem;
+    padding: 0 0.95rem 0 0.8rem;
+    border-radius: 999px;
+    background: var(--red-ui);
+    color: var(--white);
+    font-size: 0.86rem;
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.18);
+    transition:
+      opacity 0.35s,
+      transform 0.45s var(--ease-out);
+  }
+  .hdr__chip-dot {
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 50%;
+    background: var(--white);
+    animation: chip-pulse 2.2s ease-in-out infinite;
+  }
+  @keyframes chip-pulse {
+    50% {
+      opacity: 0.35;
+    }
+  }
   @media (max-width: 1319px) {
     .hdr__nav {
       display: none;
     }
     .hdr__burger {
-      display: block;
+      display: inline-flex;
     }
   }
   @media (max-width: 760px) {
+    .hdr__end {
+      gap: 0.45rem;
+    }
     .hdr__end .lang,
     .hdr__end :global(.hdr__cta) {
       display: none;
+    }
+    .hdr__chip {
+      display: inline-flex;
+    }
+    /* once the bottom bar with its own CTA is up, the header chip steps aside */
+    :global(html.show-mbar) .hdr__chip {
+      opacity: 0;
+      transform: scale(0.85);
+      pointer-events: none;
+    }
+    .hdr__burger {
+      padding: 0;
+      height: auto;
+      box-shadow: none;
+    }
+    .hdr__burger:hover {
+      background: none;
+    }
+    .hdr__burger-label {
+      display: none;
+    }
+    .hdr__burger-icon {
+      width: 2.5rem;
+      height: 2.5rem;
+    }
+    .brand__word {
+      width: 5rem;
+    }
+  }
+  @media (max-width: 359px) {
+    .hdr__chip-dot {
+      display: none;
+    }
+    .hdr__chip {
+      padding-inline: 0.8rem;
     }
   }
 
