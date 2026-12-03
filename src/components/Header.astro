@@ -1,0 +1,398 @@
+---
+import { lp, locales, localeMeta, type Locale } from '~/i18n/locales';
+import { t } from '~/i18n/ui';
+import { company } from '~/config/site';
+import Btn from './Btn.astro';
+import Icon from './Icon.astro';
+
+interface Props {
+  lang: Locale;
+  alt: Record<Locale, string>;
+  current?: string;
+}
+const { lang, alt, current } = Astro.props;
+const d = t(lang);
+const nav = [
+  { key: 'services', href: lp(lang, '/services/'), label: d.nav.services },
+  { key: 'industries', href: lp(lang, '/industries/'), label: d.nav.industries },
+  { key: 'work', href: lp(lang, '/work/'), label: d.nav.work },
+  { key: 'insights', href: lp(lang, '/insights/'), label: d.nav.insights },
+  { key: 'about', href: lp(lang, '/about/'), label: d.nav.about },
+  { key: 'contacts', href: lp(lang, '/contacts/'), label: d.nav.contacts },
+];
+---
+
+<header class="hdr" data-header>
+  <div class="hdr__inner wrap">
+    <a class="brand" href={lp(lang, '/')} aria-label={`BUTTON — ${d.breadcrumbHome}`}>
+      <span class="brand__dot" aria-hidden="true"></span>
+      <span class="brand__word" aria-hidden="true"></span>
+    </a>
+
+    <nav class="hdr__nav" aria-label={d.menu}>
+      <ul role="list">
+        {
+          nav.map((n) => (
+            <li>
+              <a href={n.href} class="hdr__link" aria-current={current === n.key ? 'page' : undefined}>
+                <span>{n.label}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="hdr__end">
+      <div class="lang" role="group" aria-label={d.language}>
+        {
+          locales.map((l) => (
+            <a
+              href={alt[l]}
+              hreflang={localeMeta[l].hreflang}
+              lang={localeMeta[l].htmlLang}
+              aria-current={l === lang ? 'true' : undefined}
+              data-lang-switch={l}
+            >
+              {localeMeta[l].label}
+            </a>
+          ))
+        }
+      </div>
+      <Btn href={lp(lang, '/contacts/') + '#lead-form'} lead="header" size="small" class="hdr__cta">{d.cta.header}</Btn>
+      <button class="hdr__burger" type="button" popovertarget="site-menu" aria-label={d.menu}>
+        <span></span><span></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div id="site-menu" class="menu" popover data-theme="ink">
+  <div class="menu__inner wrap">
+    <div class="menu__top">
+      <span class="eyebrow">{d.menu}</span>
+      <button type="button" class="menu__close" popovertarget="site-menu" popovertargetaction="hide" aria-label={d.close}>
+        <Icon name="close" />
+      </button>
+    </div>
+    <nav aria-label={d.menu}>
+      <ol class="menu__list" role="list">
+        {
+          [{ key: 'home', href: lp(lang, '/'), label: d.breadcrumbHome }, ...nav].map((n, i) => (
+            <li style={`--i:${i}`}>
+              <a href={n.href} aria-current={current === n.key ? 'page' : undefined}>
+                <span class="menu__label">{n.label}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </nav>
+    <div class="menu__bottom">
+      <Btn href={lp(lang, '/contacts/') + '#lead-form'} lead="menu">{d.cta.primary}</Btn>
+      <div class="menu__contacts">
+        <a href={`tel:${company.tel}`} class="link">{company.phone}</a>
+        <a href={company.telegram.url} class="link" target="_blank" rel="noopener">Telegram {company.telegram.handle}</a>
+      </div>
+      <div class="lang lang--menu" role="group" aria-label={d.language}>
+        {
+          locales.map((l) => (
+            <a href={alt[l]} hreflang={localeMeta[l].hreflang} lang={localeMeta[l].htmlLang} aria-current={l === lang ? 'true' : undefined} data-lang-switch={l}>
+              {localeMeta[l].name}
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .hdr {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 60;
+    height: var(--header-h);
+    view-transition-name: site-header;
+    transition:
+      transform 0.6s var(--ease-out),
+      background-color 0.5s,
+      color 0.5s,
+      height 0.5s var(--ease-out);
+  }
+  .hdr::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
+    backdrop-filter: blur(16px) saturate(1.4);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    border-bottom: 1px solid var(--line);
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+  :global(html.is-scrolled) .hdr::before {
+    opacity: 1;
+  }
+  :global(html.is-scrolled) .hdr {
+    --header-h: 4rem;
+  }
+  :global(html.hdr-hidden) .hdr {
+    transform: translateY(-100%);
+  }
+  /* brand | nav (true centre) | actions — the nav can disappear without the sides moving */
+  .hdr__inner {
+    position: relative;
+    height: 100%;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 1.5rem;
+  }
+  .brand {
+    grid-column: 1;
+    justify-self: start;
+  }
+  .hdr__nav {
+    grid-column: 2;
+  }
+  .hdr__end {
+    grid-column: 3;
+    justify-self: end;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    flex: none;
+  }
+  .brand__dot {
+    width: 1.35rem;
+    height: 1.35rem;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ff5a7f, var(--red) 45%, var(--red-deep));
+    box-shadow:
+      inset 0 -2px 3px rgb(0 0 0 / 0.25),
+      0 2px 6px rgb(228 0 58 / 0.35);
+    transition: transform 0.5s var(--ease-press);
+  }
+  .brand:hover .brand__dot {
+    transform: scale(0.86);
+  }
+  .brand:active .brand__dot {
+    transform: scale(0.7);
+  }
+  .brand__word {
+    width: 5.6rem;
+    aspect-ratio: 600 / 278;
+    background: currentColor;
+    -webkit-mask: url('../assets/brand/wordmark.png') center / contain no-repeat;
+    mask: url('../assets/brand/wordmark.png') center / contain no-repeat;
+  }
+  .hdr__nav ul {
+    display: flex;
+    gap: 0.25rem;
+  }
+  .hdr__link {
+    position: relative;
+    display: block;
+    padding: 0.55rem 0.85rem;
+    font-size: 0.94rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    border-radius: 999px;
+    transition: background-color 0.3s;
+  }
+  .hdr__link:hover {
+    background: var(--surface-2);
+  }
+  .hdr__link[aria-current='page']::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 0.15rem;
+    width: 0.3rem;
+    height: 0.3rem;
+    border-radius: 50%;
+    background: var(--red);
+    translate: -50% 0;
+  }
+  .hdr__end {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .lang {
+    display: flex;
+    gap: 0.15rem;
+    font-size: 0.78rem;
+    font-weight: 560;
+    letter-spacing: 0.02em;
+  }
+  .lang a {
+    padding: 0.4rem 0.5rem;
+    border-radius: 999px;
+    opacity: 0.55;
+    transition:
+      opacity 0.25s,
+      background-color 0.25s;
+  }
+  .lang a:hover {
+    opacity: 1;
+  }
+  .lang a[aria-current='true'] {
+    opacity: 1;
+    background: var(--surface-2);
+  }
+  .hdr__burger {
+    display: none;
+    position: relative;
+    width: 2.9rem;
+    height: 2.9rem;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+  }
+  .hdr__burger span {
+    position: absolute;
+    left: 50%;
+    width: 1.05rem;
+    height: 1.5px;
+    background: currentColor;
+    translate: -50% 0;
+    transition: transform 0.4s var(--ease-out);
+  }
+  .hdr__burger span:first-child {
+    top: calc(50% - 3px);
+  }
+  .hdr__burger span:last-child {
+    top: calc(50% + 3px);
+  }
+  .hdr__burger:hover span:first-child {
+    transform: translateX(-2px);
+  }
+  .hdr__burger:hover span:last-child {
+    transform: translateX(2px);
+  }
+
+  @media (max-width: 1319px) {
+    .hdr__nav {
+      display: none;
+    }
+    .hdr__burger {
+      display: block;
+    }
+  }
+  @media (max-width: 760px) {
+    .hdr__end .lang,
+    .hdr__end :global(.hdr__cta) {
+      display: none;
+    }
+  }
+
+  /* full-screen menu (Popover API: no JS needed to open/close) */
+  .menu {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--ink);
+    color: var(--paper);
+    overflow-y: auto;
+    opacity: 0;
+    clip-path: circle(0% at calc(100% - 3rem) 2.4rem);
+    transition:
+      clip-path 0.8s var(--ease-in-out),
+      opacity 0.3s,
+      overlay 0.8s allow-discrete,
+      display 0.8s allow-discrete;
+  }
+  .menu:popover-open {
+    opacity: 1;
+    clip-path: circle(150% at calc(100% - 3rem) 2.4rem);
+  }
+  @starting-style {
+    .menu:popover-open {
+      opacity: 0;
+      clip-path: circle(0% at calc(100% - 3rem) 2.4rem);
+    }
+  }
+  .menu__inner {
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding-block: 1.4rem 2rem;
+  }
+  .menu__top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: 2.9rem;
+  }
+  .menu__close {
+    width: 2.9rem;
+    height: 2.9rem;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--red-ui);
+    color: var(--white);
+  }
+  .menu__close :global(svg) {
+    width: 1.2rem;
+  }
+  .menu__list {
+    margin-block: clamp(2rem, 6vh, 4rem) auto;
+  }
+  .menu__list li {
+    border-bottom: 1px solid var(--line);
+    opacity: 0;
+    transform: translateY(1.5rem);
+    transition:
+      opacity 0.6s var(--ease-out),
+      transform 0.8s var(--ease-out);
+    transition-delay: calc(0.15s + var(--i) * 0.05s);
+  }
+  .menu:popover-open .menu__list li {
+    opacity: 1;
+    transform: none;
+  }
+  .menu__list a {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.7rem 0;
+    font-size: clamp(2rem, 8.5vw, 4.4rem);
+    font-weight: 600;
+    letter-spacing: -0.045em;
+    line-height: 1;
+    transition:
+      color 0.3s,
+      padding 0.5s var(--ease-out);
+  }
+  .menu__list a:hover,
+  .menu__list a[aria-current='page'] {
+    color: var(--red);
+    padding-left: 0.6rem;
+  }
+  .menu__bottom {
+    display: grid;
+    gap: 1.5rem;
+    padding-top: 2rem;
+    justify-items: start;
+  }
+  .menu__contacts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 1.6rem;
+    color: var(--muted);
+  }
+  .lang--menu {
+    font-size: 0.9rem;
+    letter-spacing: 0;
+  }
+</style>

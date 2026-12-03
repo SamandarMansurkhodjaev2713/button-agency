@@ -1,0 +1,201 @@
+---
+import Base from '~/layouts/Base.astro';
+import Breadcrumbs from '~/components/Breadcrumbs.astro';
+import LeadForm from '~/components/LeadForm.astro';
+import Icon from '~/components/Icon.astro';
+import { localeParams, type Locale } from '~/i18n/locales';
+import { t } from '~/i18n/ui';
+import { company } from '~/config/site';
+import { breadcrumbs, graph, ids, organization, webPage, website } from '~/lib/schema';
+import { splitWords } from '~/lib/text';
+import { pageUrl, trail } from '~/lib/page';
+
+export const getStaticPaths = localeParams;
+const lang = Astro.params.lang as Locale;
+const d = t(lang);
+const C = d.contacts;
+const site = Astro.site!;
+const a = company.address;
+const fullAddress = `${a.street[lang]}, ${a.district[lang]}, ${a.city[lang]}, ${a.country[lang]}`;
+// map links search the published address (exact coordinates are pending from the team)
+const q = encodeURIComponent(`${a.street.en}, ${a.city.en}, ${a.country.en}`);
+const maps = {
+  google: a.geo ? `https://www.google.com/maps/search/?api=1&query=${a.geo.lat},${a.geo.lng}` : `https://www.google.com/maps/search/?api=1&query=${q}`,
+  yandex: a.geo ? `https://yandex.uz/maps/?pt=${a.geo.lng},${a.geo.lat}&z=17` : `https://yandex.uz/maps/?text=${q}`,
+};
+const url = pageUrl(lang, '/contacts/', site);
+const crumbs = trail(lang, [{ name: d.nav.contacts, path: '/contacts/' }]);
+const h1 = splitWords(C.h1);
+const jsonld = graph(
+  organization(lang, site),
+  website(site),
+  webPage({ site, lang, type: 'ContactPage', url, name: C.title, description: C.description, breadcrumbId: `${url}#breadcrumb`, mainEntity: ids(site).org }),
+  breadcrumbs(url, crumbs, site),
+);
+---
+
+<Base lang={lang} title={C.title} description={C.description} path="/contacts/" jsonld={jsonld} current="contacts">
+  <section class="ct" data-section-theme="paper" aria-labelledby="page-title">
+    <div class="wrap ct__grid">
+      <div class="ct__crumbs intro-fade"><Breadcrumbs items={crumbs} label={d.breadcrumbHome} /></div>
+      <div class="ct__info">
+        <h1 class="ct__title intro" id="page-title" set:html={h1.html} />
+        <p class="ct__lead intro-up" style="--d:.4s">{C.lead}</p>
+
+        <address class="ct__cards intro-up" style="--d:.55s">
+          <a class="ct-card" href={`tel:${company.tel}`} data-track="phone">
+            <span class="ct-card__i"><Icon name="phone" /></span>
+            <span class="ct-card__l">{C.phone}</span>
+            <span class="ct-card__v">{company.phone}</span>
+          </a>
+          <a class="ct-card" href={company.telegram.url} target="_blank" rel="noopener" data-track="telegram">
+            <span class="ct-card__i"><Icon name="telegram" /></span>
+            <span class="ct-card__l">{C.telegram}</span>
+            <span class="ct-card__v">{company.telegram.handle}</span>
+          </a>
+          <a class="ct-card" href={company.instagram.url} target="_blank" rel="noopener">
+            <span class="ct-card__i"><Icon name="instagram" /></span>
+            <span class="ct-card__l">{C.instagram}</span>
+            <span class="ct-card__v">{company.instagram.handle}</span>
+          </a>
+          {
+            company.email && (
+              <a class="ct-card" href={`mailto:${company.email}`}>
+                <span class="ct-card__l">E-mail</span>
+                <span class="ct-card__v">{company.email}</span>
+              </a>
+            )
+          }
+          <div class="ct-card ct-card--office">
+            <span class="ct-card__i"><Icon name="pin" /></span>
+            <span class="ct-card__l">{C.office}</span>
+            <span class="ct-card__v">{fullAddress}</span>
+            <span class="ct-card__maps">
+              <a class="link" href={maps.google} target="_blank" rel="noopener">{C.mapGoogle}</a>
+              <a class="link" href={maps.yandex} target="_blank" rel="noopener">{C.mapYandex}</a>
+            </span>
+          </div>
+        </address>
+        <p class="ct__remote muted">{C.remote}</p>
+      </div>
+
+      <div class="ct__form intro-up" id="lead-form" data-theme="ink" style="--d:.4s">
+        <LeadForm lang={lang} id="lead-contacts" source="contacts" />
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .ct {
+    padding-top: calc(var(--header-h) + clamp(2rem, 6vh, 4rem));
+    padding-bottom: var(--section);
+  }
+  .ct__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr);
+    gap: clamp(2rem, 5vw, 5rem);
+    align-items: start;
+  }
+  .ct__crumbs {
+    grid-column: 1 / -1;
+  }
+  .ct__info {
+    display: grid;
+    gap: clamp(1.2rem, 2.6vh, 1.8rem);
+  }
+  .ct__title {
+    font-size: clamp(3rem, 8vw, 7.5rem);
+    font-weight: 600;
+    letter-spacing: -0.055em;
+    line-height: 0.92;
+  }
+  .ct__lead {
+    font-size: clamp(1.08rem, 1.35vw, 1.3rem);
+    line-height: 1.45;
+    max-width: 44ch;
+  }
+  .ct__cards {
+    font-style: normal;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.8rem;
+    margin-top: 0.6rem;
+  }
+  .ct-card {
+    display: grid;
+    gap: 0.3rem;
+    align-content: start;
+    padding: 1.2rem 1.3rem;
+    border-radius: var(--radius);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+    transition:
+      background-color 0.3s,
+      color 0.3s,
+      box-shadow 0.3s;
+  }
+  a.ct-card:hover {
+    background: var(--ink);
+    color: var(--paper);
+    box-shadow: none;
+  }
+  .ct-card__i {
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-bottom: 0.5rem;
+    color: var(--red-ui);
+  }
+  .ct-card__i :global(svg) {
+    width: 100%;
+    height: 100%;
+  }
+  .ct-card__l {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  a.ct-card:hover .ct-card__l {
+    color: rgb(241 238 231 / 0.7);
+  }
+  .ct-card__v {
+    font-weight: 560;
+    font-size: 1.05rem;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+  .ct-card--office,
+  a.ct-card:nth-of-type(odd):last-of-type {
+    grid-column: 1 / -1;
+  }
+  .ct-card__maps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.4rem;
+    margin-top: 0.5rem;
+    font-size: 0.92rem;
+  }
+  .ct__remote {
+    font-size: 0.95rem;
+  }
+  .ct__form {
+    position: sticky;
+    top: 6rem;
+    border-radius: var(--radius-lg);
+    background: var(--ink);
+    color: var(--paper);
+    padding: clamp(1.4rem, 3vw, 2.6rem);
+    scroll-margin-top: 6rem;
+  }
+  @media (max-width: 960px) {
+    .ct__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ct__form {
+      position: static;
+    }
+  }
+  @media (max-width: 520px) {
+    .ct__cards {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

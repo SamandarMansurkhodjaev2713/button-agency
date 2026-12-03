@@ -1,0 +1,52 @@
+---
+/** Definition list of short key facts — scannable for people, extractable for answer engines. */
+interface Props {
+  title?: string;
+  items: { label: string; value: string }[];
+}
+const { title, items } = Astro.props;
+---
+
+<div class="facts">
+  {title && <p class="label facts__title">{title}</p>}
+  <dl>
+    {
+      items.map((f) => (
+        <div>
+          <dt>{f.label}</dt>
+          <dd>{f.value}</dd>
+        </div>
+      ))
+    }
+  </dl>
+</div>
+
+<style>
+  .facts {
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--line);
+    padding: clamp(1.2rem, 2.4vw, 1.8rem);
+  }
+  .facts__title {
+    color: var(--muted);
+    margin-bottom: 0.8rem;
+  }
+  dl > div {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: 1rem;
+    padding-block: 0.75rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.95rem;
+  }
+  dl > div:first-child {
+    border-top: 0;
+  }
+  dt {
+    color: var(--muted);
+  }
+  dd {
+    font-weight: 500;
+  }
+</style>

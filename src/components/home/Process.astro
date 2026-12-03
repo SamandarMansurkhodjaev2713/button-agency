@@ -1,0 +1,112 @@
+---
+import type { Locale } from '~/i18n/locales';
+import { t } from '~/i18n/ui';
+import { pad2 } from '~/lib/text';
+import SecHead from '../SecHead.astro';
+import Btn from '../Btn.astro';
+
+interface Props {
+  lang: Locale;
+}
+const { lang } = Astro.props;
+const d = t(lang);
+const h = d.home;
+---
+
+<section class="pr section" data-section-theme="ink" data-theme="ink" aria-labelledby="pr-title">
+  <div class="wrap">
+    <SecHead eyebrow={h.processEyebrow} title={h.processTitle} id="pr-title" size="display">
+      <Btn lead="process">{d.cta.primary}</Btn>
+    </SecHead>
+    <ol class="pr__steps" role="list" data-reveal="stagger">
+      {
+        h.steps.map((s, i) => (
+          <li class="pr__step">
+            <span class="pr__num num">{pad2(i + 1)}</span>
+            <span class="pr__label label">{s.label}</span>
+            <h3 class="pr__title">{s.title}</h3>
+            <p class="pr__text">{s.text}</p>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>
+
+<style>
+  .pr__steps {
+    margin-top: clamp(3rem, 7vw, 6rem);
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(1.25rem, 2.5vw, 2.5rem);
+    counter-reset: step;
+  }
+  .pr__step {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: 0.9rem;
+    padding-top: 1.6rem;
+    border-top: 1px solid var(--line-strong);
+  }
+  /* a red segment fills each step's rule in sequence as the list reveals */
+  .pr__step::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: -1px;
+    height: 2px;
+    width: 100%;
+    background: var(--red);
+    transform-origin: left;
+    transform: scaleX(0);
+    transition: transform 1s var(--ease-out);
+  }
+  :global(.is-in) > .pr__step::before {
+    transform: scaleX(1);
+  }
+  .pr__step:nth-child(2)::before {
+    transition-delay: 0.25s;
+  }
+  .pr__step:nth-child(3)::before {
+    transition-delay: 0.5s;
+  }
+  .pr__step:nth-child(4)::before {
+    transition-delay: 0.75s;
+  }
+  :global(html:not(.js)) .pr__step::before {
+    transform: scaleX(1);
+  }
+  .pr__num {
+    font-size: clamp(2.6rem, 4.4vw, 4.2rem);
+    font-weight: 300;
+    letter-spacing: -0.05em;
+    line-height: 1;
+    color: var(--red);
+  }
+  .pr__label {
+    color: var(--muted);
+  }
+  .pr__title {
+    font-size: clamp(1.4rem, 2vw, 1.9rem);
+    font-weight: 560;
+    letter-spacing: -0.035em;
+    line-height: 1.05;
+  }
+  .pr__text {
+    color: var(--muted);
+    max-width: 32ch;
+  }
+  @media (max-width: 960px) {
+    .pr__steps {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      row-gap: 3rem;
+    }
+  }
+  @media (max-width: 560px) {
+    .pr__steps {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 2.4rem;
+    }
+  }
+</style>

@@ -1,0 +1,186 @@
+/* ─────────────────────────────────────────────────────────────
+   Motion system
+   - Content is always visible without JS (states are scoped to html.js).
+   - Reveals are CSS transitions toggled by one IntersectionObserver (.is-in).
+   - Hero intro is pure CSS keyframes so LCP never waits for JavaScript.
+   - prefers-reduced-motion / html.motion-off → everything static.
+   ───────────────────────────────────────────────────────────── */
+
+/* word mask reveal: <span class="w"><span>word</span></span> */
+.w {
+  display: inline-block;
+  overflow: clip;
+  overflow-clip-margin: 0.12em;
+  vertical-align: top;
+  padding-bottom: 0.06em;
+  margin-bottom: -0.06em;
+}
+.w > span {
+  display: inline-block;
+  will-change: transform;
+}
+
+html.js [data-reveal] {
+  --d: 0s;
+}
+html.js [data-reveal='up'] {
+  opacity: 0;
+  transform: translate3d(0, 2.2rem, 0);
+  transition:
+    opacity 1s var(--ease-out) var(--d),
+    transform 1.2s var(--ease-out) var(--d);
+}
+html.js [data-reveal='fade'] {
+  opacity: 0;
+  transition: opacity 1.2s var(--ease-out) var(--d);
+}
+html.js [data-reveal='words'] .w > span {
+  transform: translate3d(0, 108%, 0) rotate(2deg);
+  transition: transform 1.15s var(--ease-out) calc(var(--d) + var(--i, 0) * 0.055s);
+}
+html.js [data-reveal='clip'] {
+  clip-path: inset(12% 6% 12% 6% round var(--radius-lg));
+  transform: scale(1.04);
+  transition:
+    clip-path 1.4s var(--ease-out) var(--d),
+    transform 1.6s var(--ease-out) var(--d);
+}
+html.js [data-reveal='line'] {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 1.4s var(--ease-out) var(--d);
+}
+html.js [data-reveal='stagger'] > * {
+  opacity: 0;
+  transform: translate3d(0, 1.6rem, 0);
+  transition:
+    opacity 0.9s var(--ease-out),
+    transform 1.1s var(--ease-out);
+  transition-delay: calc(var(--d) + var(--i, 0) * 0.07s);
+}
+
+html.js [data-reveal].is-in {
+  opacity: 1;
+  transform: none;
+}
+html.js [data-reveal='clip'].is-in {
+  clip-path: inset(0 0 0 0 round var(--radius-lg));
+}
+html.js [data-reveal='words'].is-in .w > span {
+  transform: none;
+}
+html.js [data-reveal='stagger'].is-in > * {
+  opacity: 1;
+  transform: none;
+}
+
+/* hero intro — runs on first paint, independent of JS */
+@keyframes rise {
+  from {
+    transform: translate3d(0, 108%, 0) rotate(2.5deg);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 1.4rem, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.intro .w > span {
+  animation: rise 1.25s var(--ease-out) both;
+  animation-delay: calc(0.08s + var(--i, 0) * 0.07s);
+}
+.intro-up {
+  animation: fade-up 1.1s var(--ease-out) both;
+  animation-delay: var(--d, 0.4s);
+}
+.intro-fade {
+  animation: fade 1.4s var(--ease-out) both;
+  animation-delay: var(--d, 0.5s);
+}
+
+/* marquee */
+@keyframes marquee {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* View transitions: every navigation is a press — the new page grows from the click. */
+@view-transition {
+  navigation: auto;
+}
+::view-transition-old(root) {
+  animation: vt-out 0.75s var(--ease-in-out) both;
+}
+::view-transition-new(root) {
+  animation: vt-press 0.85s var(--ease-in-out) both;
+}
+@keyframes vt-out {
+  to {
+    opacity: 0.6;
+    transform: scale(0.97);
+    filter: blur(2px);
+  }
+}
+@keyframes vt-press {
+  from {
+    clip-path: circle(0% at var(--vt-x, 50%) var(--vt-y, 50%));
+  }
+  to {
+    clip-path: circle(150% at var(--vt-x, 50%) var(--vt-y, 50%));
+  }
+}
+::view-transition-group(site-header) {
+  animation-duration: 0.5s;
+}
+::view-transition-old(site-header),
+::view-transition-new(site-header) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* reduced motion & manual motion switch */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    transition-delay: 0s !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+html.motion-off *,
+html.motion-off *::before,
+html.motion-off *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  transition-delay: 0s !important;
+}
+html.motion-off ::view-transition-group(*),
+html.motion-off ::view-transition-old(*),
+html.motion-off ::view-transition-new(*) {
+  animation: none !important;
+}

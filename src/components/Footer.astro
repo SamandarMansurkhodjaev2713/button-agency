@@ -1,0 +1,193 @@
+---
+import { lp, type Locale } from '~/i18n/locales';
+import { t } from '~/i18n/ui';
+import { company } from '~/config/site';
+import { getIndustries, getServices, slugOf } from '~/lib/content';
+import Icon from './Icon.astro';
+
+interface Props {
+  lang: Locale;
+}
+const { lang } = Astro.props;
+const d = t(lang);
+const services = await getServices(lang);
+const industries = await getIndustries(lang);
+const year = new Date().getFullYear();
+const a = company.address;
+---
+
+<footer class="ftr" data-theme="ink" data-section-theme="ink">
+  <div class="wrap">
+    <div class="ftr__top">
+      <div class="ftr__brand">
+        <a class="ftr__logo" href={lp(lang, '/')} aria-label="BUTTON">
+          <span class="ftr__dot" aria-hidden="true"></span>
+          <span class="ftr__word" aria-hidden="true"></span>
+        </a>
+        <p class="ftr__line">{d.footer.line}</p>
+        <p class="muted ftr__brandline">{d.brandLine}</p>
+      </div>
+
+      <nav class="ftr__cols" aria-label={d.footer.sitemap}>
+        <div>
+          <p class="label muted">{d.footer.servicesTitle}</p>
+          <ul role="list">
+            {services.map((s) => <li><a class="link" href={lp(lang, `/services/${slugOf(s)}/`)}>{s.data.navTitle}</a></li>)}
+          </ul>
+        </div>
+        <div>
+          <p class="label muted">{d.footer.industriesTitle}</p>
+          <ul role="list">
+            {industries.map((s) => <li><a class="link" href={lp(lang, `/industries/${slugOf(s)}/`)}>{s.data.navTitle}</a></li>)}
+          </ul>
+        </div>
+        <div>
+          <p class="label muted">{d.footer.sitemap}</p>
+          <ul role="list">
+            <li><a class="link" href={lp(lang, '/work/')}>{d.nav.work}</a></li>
+            <li><a class="link" href={lp(lang, '/insights/')}>{d.nav.insights}</a></li>
+            <li><a class="link" href={lp(lang, '/about/')}>{d.nav.about}</a></li>
+            <li><a class="link" href={lp(lang, '/contacts/')}>{d.nav.contacts}</a></li>
+          </ul>
+        </div>
+        <div>
+          <p class="label muted">{d.footer.contactTitle}</p>
+          <address>
+            <ul role="list">
+              <li><a class="link ftr__phone" href={`tel:${company.tel}`}>{company.phone}</a></li>
+              <li><a class="link" href={company.telegram.url} target="_blank" rel="noopener">Telegram <Icon name="arrow" /></a></li>
+              <li><a class="link" href={company.instagram.url} target="_blank" rel="noopener">Instagram <Icon name="arrow" /></a></li>
+              <li class="muted">{a.street[lang]}, {a.district[lang]}, {a.city[lang]}, {a.country[lang]}</li>
+            </ul>
+          </address>
+        </div>
+      </nav>
+    </div>
+
+    <div class="ftr__bottom">
+      <span>© {year} BUTTON. {d.footer.rights}</span>
+      <a class="link" href={lp(lang, '/privacy/')}>{d.footer.privacy}</a>
+      <button class="ftr__motion" type="button" data-motion-toggle aria-pressed="false">
+        {d.footer.motion}: <span data-on>{d.footer.motionOn}</span><span data-off>{d.footer.motionOff}</span>
+      </button>
+      <a class="link ftr__top-link" href="#top" data-scroll-top>{d.footer.backTop} <Icon name="arrow" /></a>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .ftr {
+    position: relative;
+    padding-block: clamp(4rem, 8vw, 7rem) 1.6rem;
+    background: var(--ink);
+    color: var(--paper);
+    --muted: #a19e96;
+    --line: rgb(241 238 231 / 0.14);
+    --line-strong: rgb(241 238 231 / 0.34);
+    --surface-2: rgb(241 238 231 / 0.09);
+    --accent-text: var(--red);
+    color-scheme: dark;
+  }
+  :global(html.theme-scroll) .ftr {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .ftr__top {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: 3rem;
+    padding-bottom: clamp(3rem, 7vw, 6rem);
+  }
+  .ftr__logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+  }
+  .ftr__dot {
+    width: 2.1rem;
+    height: 2.1rem;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ff5a7f, var(--red) 45%, var(--red-deep));
+  }
+  .ftr__word {
+    width: 8.5rem;
+    aspect-ratio: 600 / 278;
+    background: currentColor;
+    -webkit-mask: url('../assets/brand/wordmark.png') center / contain no-repeat;
+    mask: url('../assets/brand/wordmark.png') center / contain no-repeat;
+  }
+  .ftr__line {
+    margin-top: 2rem;
+    font-size: clamp(1.4rem, 2.2vw, 2rem);
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    font-weight: 560;
+    max-width: 14ch;
+  }
+  .ftr__brandline {
+    margin-top: 0.6rem;
+  }
+  .ftr__cols {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2rem;
+  }
+  .ftr__cols ul {
+    margin-top: 1.1rem;
+    display: grid;
+    gap: 0.55rem;
+    font-size: 0.95rem;
+  }
+  .ftr__cols :global(.icon) {
+    width: 0.75em;
+  }
+  address {
+    font-style: normal;
+  }
+  .ftr__phone {
+    font-weight: 560;
+  }
+  .ftr__bottom {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem 2rem;
+    align-items: center;
+    padding-top: 1.4rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  .ftr__top-link {
+    margin-left: auto;
+  }
+  .ftr__top-link :global(svg) {
+    rotate: -45deg;
+  }
+  .ftr__motion {
+    font-size: inherit;
+    color: inherit;
+  }
+  .ftr__motion [data-off],
+  :global(html.motion-off) .ftr__motion [data-on] {
+    display: none;
+  }
+  :global(html.motion-off) .ftr__motion [data-off] {
+    display: inline;
+  }
+  @media (max-width: 1000px) {
+    .ftr__top {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ftr__cols {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 520px) {
+    .ftr__cols {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ftr__top-link {
+      margin-left: 0;
+    }
+  }
+</style>

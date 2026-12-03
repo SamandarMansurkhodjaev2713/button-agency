@@ -1,0 +1,240 @@
+---
+import Base from '~/layouts/Base.astro';
+import PageHero from '~/components/PageHero.astro';
+import SecHead from '~/components/SecHead.astro';
+import Why from '~/components/home/Why.astro';
+import LogoMarquee from '~/components/LogoMarquee.astro';
+import CtaBand from '~/components/CtaBand.astro';
+import Icon from '~/components/Icon.astro';
+import { localeParams, type Locale } from '~/i18n/locales';
+import { t } from '~/i18n/ui';
+import { getServices, slugOf } from '~/lib/content';
+import { breadcrumbs, graph, organization, webPage, website, ids } from '~/lib/schema';
+import { pad2 } from '~/lib/text';
+import { pageUrl, trail } from '~/lib/page';
+
+export const getStaticPaths = localeParams;
+const lang = Astro.params.lang as Locale;
+const d = t(lang);
+const A = d.about;
+const site = Astro.site!;
+const services = await getServices(lang);
+const url = pageUrl(lang, '/about/', site);
+const crumbs = trail(lang, [{ name: d.nav.about, path: '/about/' }]);
+const jsonld = graph(
+  organization(
+    lang,
+    site,
+    services.map((s) => ({ name: s.data.navTitle, url: pageUrl(lang, `/services/${slugOf(s)}/`, site) })),
+  ),
+  website(site),
+  webPage({ site, lang, type: 'AboutPage', url, name: A.title, description: A.description, breadcrumbId: `${url}#breadcrumb`, mainEntity: ids(site).org }),
+  breadcrumbs(url, crumbs, site),
+);
+---
+
+<Base lang={lang} title={A.title} description={A.description} path="/about/" jsonld={jsonld} current="about">
+  <PageHero lang={lang} crumbs={crumbs} h1={A.h1} lead={A.lead} source="about" />
+
+  <section class="ab-story section" data-section-theme="ink" data-theme="ink" aria-labelledby="story-title">
+    <div class="wrap ab-story__grid">
+      <h2 class="h1" id="story-title" data-reveal="up">{A.storyTitle}</h2>
+      <div class="ab-story__text" data-reveal="stagger">
+        {A.story.map((p) => <p>{p}</p>)}
+      </div>
+    </div>
+    <div class="wrap">
+      <h2 class="label ab-num__h">{A.numbersTitle}</h2>
+      <ul class="ab-num" role="list" data-reveal="stagger">
+        {
+          A.numbers.map((n) => (
+            <li>
+              <span class="ab-num__v num">{n.value}</span>
+              <span class="ab-num__l">{n.label}</span>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="ab-num__note">{A.numbersNote}</p>
+    </div>
+  </section>
+
+  <section class="section" data-section-theme="paper" aria-labelledby="team-title">
+    <div class="wrap">
+      <SecHead title={A.teamTitle} id="team-title" size="h1" />
+      <ul class="ab-team" role="list" data-reveal="stagger">
+        {
+          A.team.map((x, i) => (
+            <li>
+              <span class="num ab-team__n">{pad2(i + 1)}</span>
+              <h3 class="ab-team__t">{x.title}</h3>
+              <p class="ab-team__p">{x.text}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <Why lang={lang} />
+
+  <section class="section ab-rec" data-section-theme="paper" aria-labelledby="rec-title">
+    <div class="wrap">
+      <SecHead title={A.recognitionTitle} id="rec-title" size="h1" />
+      <ul class="ab-rec__list" role="list">
+        {
+          A.recognition.map((r) => (
+            <li>
+              <span class="num ab-rec__y">{r.year}</span>
+              <div>
+                <h3 class="ab-rec__t">{r.title}</h3>
+                <p class="ab-rec__p">{r.text}</p>
+              </div>
+              <a class="ab-rec__a" href={r.href} target="_blank" rel="noopener" aria-label={`${r.title} — ${d.cta.open}`}>
+                <Icon name="arrow" />
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <LogoMarquee title={A.clientsTitle} />
+  <CtaBand lang={lang} source="about" />
+</Base>
+
+<style>
+  .ab-story__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: clamp(2rem, 6vw, 6rem);
+    margin-bottom: clamp(4rem, 9vw, 8rem);
+  }
+  .ab-story__text {
+    display: grid;
+    gap: 1.4rem;
+    font-size: clamp(1.15rem, 1.6vw, 1.5rem);
+    line-height: 1.4;
+    letter-spacing: -0.012em;
+  }
+  .ab-num__h {
+    color: var(--muted);
+    margin-bottom: 1.4rem;
+  }
+  .ab-num {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+  .ab-num li {
+    display: grid;
+    gap: 0.6rem;
+    align-content: start;
+    padding-top: 1.2rem;
+    border-top: 1px solid var(--line-strong);
+  }
+  .ab-num__v {
+    font-size: clamp(3rem, 6.5vw, 6rem);
+    font-weight: 600;
+    letter-spacing: -0.055em;
+    line-height: 0.9;
+  }
+  .ab-num__l {
+    color: var(--muted);
+    max-width: 22ch;
+  }
+  .ab-num__note {
+    margin-top: 1.6rem;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  .ab-team {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(1.5rem, 3vw, 3rem) clamp(1.25rem, 2.5vw, 2.5rem);
+  }
+  .ab-team li {
+    display: grid;
+    gap: 0.7rem;
+    align-content: start;
+    padding-top: 1.3rem;
+    border-top: 1px solid var(--line-strong);
+  }
+  .ab-team__n {
+    color: var(--accent-text);
+    font-size: 0.85rem;
+  }
+  .ab-team__t {
+    font-size: clamp(1.25rem, 1.8vw, 1.6rem);
+    font-weight: 560;
+    letter-spacing: -0.03em;
+  }
+  .ab-team__p {
+    color: var(--muted);
+  }
+  .ab-rec__list li {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr) auto;
+    gap: 1.5rem;
+    align-items: start;
+    padding-block: 1.6rem;
+    border-top: 1px solid var(--line-strong);
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .ab-rec__y {
+    font-size: 1.4rem;
+    font-weight: 600;
+  }
+  .ab-rec__t {
+    font-size: clamp(1.3rem, 2vw, 1.8rem);
+    font-weight: 560;
+    letter-spacing: -0.03em;
+  }
+  .ab-rec__p {
+    color: var(--muted);
+    margin-top: 0.4rem;
+    max-width: 60ch;
+  }
+  .ab-rec__a {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+    transition:
+      background-color 0.3s,
+      color 0.3s;
+  }
+  .ab-rec__a :global(svg) {
+    width: 1rem;
+  }
+  .ab-rec__a:hover {
+    background: var(--red-ui);
+    color: var(--white);
+  }
+  @media (max-width: 900px) {
+    .ab-story__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ab-num {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      row-gap: 2.5rem;
+    }
+    .ab-team {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 560px) {
+    .ab-team {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ab-rec__list li {
+      grid-template-columns: 1fr auto;
+    }
+    .ab-rec__y {
+      grid-column: 1 / -1;
+    }
+  }
+</style>

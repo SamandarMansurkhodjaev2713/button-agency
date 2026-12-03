@@ -1,0 +1,174 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { lp, type Locale } from '~/i18n/locales';
+import { t } from '~/i18n/ui';
+import { splitLines } from '~/lib/text';
+import CaseCard from '../case/CaseCard.astro';
+import Btn from '../Btn.astro';
+
+interface Props {
+  lang: Locale;
+  cases: CollectionEntry<'cases'>[];
+}
+const { lang, cases } = Astro.props;
+const d = t(lang);
+const h = d.home;
+---
+
+<section class="wg" id="works" data-section-theme="ink" data-theme="ink" aria-labelledby="wg-title">
+  <div class="wg__pin" data-progress="pin" style={`--n:${cases.length}`} data-hscroll>
+    <div class="wg__sticky">
+      <div class="wg__track">
+        <header class="wg__intro">
+          <p class="eyebrow" data-reveal="fade">{h.workEyebrow}</p>
+          <h2 class="h2 wg__title" id="wg-title" data-reveal="words" set:html={splitLines(h.workTitle)} />
+          <p class="muted wg__text" data-reveal="up">{h.workText}</p>
+          <div data-reveal="up" style="--d:.1s">
+            <Btn href={lp(lang, '/work/')} variant="ghost">{d.cta.all}</Btn>
+          </div>
+          <p class="wg__note label muted">{h.workNote}</p>
+        </header>
+        {
+          cases.map((c, i) => (
+            <div class="wg__item">
+              <CaseCard entry={c} lang={lang} index={i} />
+            </div>
+          ))
+        }
+      </div>
+      <div class="wg__bar" aria-hidden="true"><span></span></div>
+    </div>
+  </div>
+</section>
+
+<script>
+  // keep keyboard focus visible inside the pinned horizontal track
+  document.querySelectorAll<HTMLElement>('[data-hscroll]').forEach((pin) => {
+    pin.addEventListener('focusin', (e) => {
+      if (!matchMedia('(min-width: 861px)').matches) return;
+      const item = (e.target as HTMLElement).closest('.wg__item, .wg__intro') as HTMLElement | null;
+      const track = pin.querySelector<HTMLElement>('.wg__track');
+      if (!item || !track) return;
+      const overflow = track.scrollWidth - innerWidth;
+      const ratio = Math.min(1, Math.max(0, (item.offsetLeft - innerWidth * 0.2) / overflow));
+      const top = pin.getBoundingClientRect().top + scrollY + ratio * (pin.offsetHeight - innerHeight);
+      window.scrollTo({ top, behavior: 'instant' as ScrollBehavior });
+    });
+  });
+</script>
+
+<style>
+  .wg {
+    --card: clamp(19rem, 31vw, 34rem);
+    --gap: clamp(1.5rem, 3vw, 3.5rem);
+    --intro: clamp(20rem, 30vw, 32rem);
+    --overflow: calc(var(--intro) + var(--n) * (var(--card) + var(--gap)) + var(--gutter) * 2 - 100vw);
+  }
+  .wg__pin {
+    height: calc(100vh + var(--overflow));
+  }
+  .wg__sticky {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+  }
+  .wg__track {
+    display: flex;
+    gap: var(--gap);
+    align-items: center;
+    padding-inline: var(--gutter);
+    transform: translate3d(calc(var(--p, 0) * -1 * var(--overflow)), 0, 0);
+    will-change: transform;
+  }
+  .wg__intro {
+    flex: none;
+    width: var(--intro);
+    display: grid;
+    gap: 1.6rem;
+    align-content: center;
+    padding-right: 2vw;
+  }
+  .wg__title :global(.line) {
+    display: block;
+  }
+  .wg__text {
+    max-width: 32ch;
+  }
+  .wg__note {
+    max-width: 30ch;
+    line-height: 1.5;
+    font-size: 0.78rem;
+  }
+  .wg__item {
+    flex: none;
+    width: var(--card);
+  }
+  .wg__item:nth-child(odd) {
+    translate: 0 4vh;
+  }
+  .wg__item:nth-child(even) {
+    translate: 0 -3vh;
+  }
+  .wg__bar {
+    position: absolute;
+    left: var(--gutter);
+    right: var(--gutter);
+    bottom: 2.2rem;
+    height: 2px;
+    background: var(--line);
+  }
+  .wg__bar span {
+    display: block;
+    height: 100%;
+    width: 100%;
+    background: var(--red);
+    transform-origin: left;
+    transform: scaleX(var(--p, 0));
+  }
+  .wg__pin {
+    --p: 0;
+  }
+  .wg__bar span {
+    transform: scaleX(var(--p));
+  }
+  html:not(.js) .wg__pin {
+    height: auto;
+  }
+  html:not(.js) .wg__sticky {
+    position: static;
+    height: auto;
+    overflow-x: auto;
+    padding-block: var(--section);
+  }
+  @media (max-width: 860px) {
+    .wg__pin {
+      height: auto;
+    }
+    .wg__sticky {
+      position: static;
+      height: auto;
+      overflow: visible;
+      display: block;
+      padding-block: var(--section);
+    }
+    .wg__track {
+      flex-direction: column;
+      align-items: stretch;
+      transform: none !important;
+      gap: 3.5rem;
+    }
+    .wg__intro,
+    .wg__item {
+      width: 100%;
+    }
+    .wg__item:nth-child(n) {
+      translate: none;
+    }
+    .wg__bar {
+      display: none;
+    }
+  }
+</style>

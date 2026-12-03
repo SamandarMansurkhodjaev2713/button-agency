@@ -1,0 +1,72 @@
+name: Build, audit and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      # Set repository variables SITE_URL / BASE_PATH when moving to the production domain,
+      # e.g. SITE_URL=https://example.uz BASE_PATH=/
+      SITE_URL: ${{ vars.SITE_URL || 'https://samandarmansurkhodjaev2713.github.io' }}
+      BASE_PATH: ${{ vars.BASE_PATH || '/button-agency' }}
+      ASTRO_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history: lastmod / dateModified come from git
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Technical SEO audit (fails the build on broken links, canonical, hreflang, JSON-LD)
+        run: npm run test:seo
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
+        with:
+          path: dist
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  indexnow:
+    # Opt-in: set repository variable INDEXNOW=true once the site is on its final domain.
+    if: github.event_name == 'push' && vars.INDEXNOW == 'true'
+    needs: deploy
+    runs-on: ubuntu-latest
+    env:
+      SITE_URL: ${{ vars.SITE_URL || 'https://samandarmansurkhodjaev2713.github.io' }}
+      BASE_PATH: ${{ vars.BASE_PATH || '/button-agency' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci && npm run build
+      - run: node scripts/indexnow.mjs --since=${{ github.event.before }}

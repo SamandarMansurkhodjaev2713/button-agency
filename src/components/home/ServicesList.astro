@@ -1,0 +1,192 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { lp, type Locale } from '~/i18n/locales';
+import { t } from '~/i18n/ui';
+import { slugOf } from '~/lib/content';
+import { pad2 } from '~/lib/text';
+import SecHead from '../SecHead.astro';
+import Icon from '../Icon.astro';
+
+interface Props {
+  lang: Locale;
+  services: CollectionEntry<'services'>[];
+  showHead?: boolean;
+  headingLevel?: 'h2' | 'h3';
+}
+const { lang, services, showHead = true, headingLevel = 'h3' } = Astro.props;
+const H = headingLevel;
+const d = t(lang);
+const h = d.home;
+---
+
+<section class:list={['sl', showHead && 'section']} id={showHead ? 'services' : undefined} data-section-theme="paper" aria-labelledby={showHead ? 'sl-title' : undefined}>
+  <div class="wrap">
+    {
+      showHead && (
+        <SecHead eyebrow={h.servicesEyebrow} title={h.servicesTitle} id="sl-title" size="display">
+          <p class="lead">{h.servicesText}</p>
+        </SecHead>
+      )
+    }
+
+    <ol class="sl__list" role="list">
+      {
+        services.map((s, i) => (
+          <li class="sl__row" data-reveal="line" style={`--d:${i * 0.05}s`}>
+            <a href={lp(lang, `/services/${slugOf(s)}/`)} class="sl__link" data-cursor={d.cta.more}>
+              <span class="sl__idx num">{pad2(i + 1)}</span>
+              <div class="sl__name">
+                <H class="sl__title">{s.data.navTitle}</H>
+                <span class="sl__kicker muted">{s.data.kicker}</span>
+              </div>
+              <span class="sl__summary">{s.data.summary}</span>
+              <span class="sl__chips" aria-hidden="true">
+                {s.data.includes.slice(0, 3).map((x) => (
+                  <span class="chip">{x.title}</span>
+                ))}
+              </span>
+              <span class="sl__go" aria-hidden="true">
+                <Icon name="arrow" />
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+    <p class="sl__also muted" data-reveal="fade">{h.servicesAlso}</p>
+  </div>
+</section>
+
+<style>
+  .sl:not(.section) {
+    padding-bottom: clamp(3rem, 7vw, 6rem);
+  }
+  .sl__list {
+    border-top: 1px solid var(--line-strong);
+    counter-reset: s;
+  }
+  .sl__row {
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .sl__link {
+    position: relative;
+    display: grid;
+    grid-template-columns: 3.5rem minmax(0, 1.3fr) minmax(0, 1fr) auto;
+    grid-template-areas:
+      'idx name summary go'
+      'idx name chips go';
+    gap: 0.6rem 2rem;
+    align-items: center;
+    padding-block: clamp(1.6rem, 3vw, 2.6rem);
+    isolation: isolate;
+  }
+  .sl__link::before {
+    content: '';
+    position: absolute;
+    inset: 0 calc(var(--gutter) * -0.5);
+    border-radius: var(--radius);
+    background: var(--ink);
+    transform: scaleY(0);
+    transform-origin: bottom;
+    transition: transform 0.6s var(--ease-out);
+    z-index: -1;
+  }
+  .sl__idx {
+    grid-area: idx;
+    font-size: 0.85rem;
+    color: var(--muted);
+    align-self: start;
+    padding-top: 0.9rem;
+  }
+  .sl__name {
+    grid-area: name;
+    display: grid;
+    gap: 0.5rem;
+  }
+  .sl__title {
+    font-weight: 560;
+    font-size: clamp(2rem, 4.6vw, 4.4rem);
+    font-weight: 560;
+    letter-spacing: -0.045em;
+    line-height: 0.98;
+    transition: transform 0.6s var(--ease-out);
+  }
+  .sl__kicker {
+    font-size: 0.95rem;
+  }
+  .sl__summary {
+    grid-area: summary;
+    color: var(--muted);
+    max-width: 38ch;
+    align-self: end;
+  }
+  .sl__chips {
+    grid-area: chips;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-self: start;
+  }
+  .sl__go {
+    grid-area: go;
+    width: clamp(3rem, 5vw, 4.4rem);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+    transition:
+      background-color 0.4s,
+      color 0.4s,
+      box-shadow 0.4s;
+  }
+  .sl__go :global(svg) {
+    width: 1.15rem;
+    transition: transform 0.6s var(--ease-out);
+  }
+  @media (hover: hover) {
+    .sl__link:hover::before {
+      transform: scaleY(1);
+    }
+    .sl__link:hover {
+      color: var(--paper);
+    }
+    .sl__link:hover .sl__summary,
+    .sl__link:hover .sl__kicker,
+    .sl__link:hover .sl__idx {
+      color: rgb(241 238 231 / 0.7);
+    }
+    .sl__link:hover .chip {
+      color: var(--paper);
+      box-shadow: inset 0 0 0 1px rgb(241 238 231 / 0.3);
+    }
+    .sl__link:hover .sl__title {
+      transform: translateX(0.6rem);
+    }
+    .sl__link:hover .sl__go {
+      background: var(--red-ui);
+      color: var(--white);
+      box-shadow: none;
+    }
+    .sl__link:hover .sl__go :global(svg) {
+      transform: rotate(45deg);
+    }
+  }
+  .sl__also {
+    margin-top: 2rem;
+    font-size: 0.95rem;
+  }
+  @media (max-width: 960px) {
+    .sl__link {
+      grid-template-columns: 2.4rem minmax(0, 1fr) auto;
+      grid-template-areas:
+        'idx name go'
+        'idx summary summary'
+        'idx chips chips';
+      gap: 0.8rem 1rem;
+    }
+    .sl__summary {
+      align-self: start;
+    }
+  }
+</style>

@@ -1,0 +1,61 @@
+---
+import type { Crumb } from '~/lib/schema';
+
+interface Props {
+  items: Crumb[];
+  label: string;
+}
+const { items, label } = Astro.props;
+---
+
+<nav class="crumbs" aria-label={label}>
+  <ol role="list">
+    {
+      items.map((c, i) => (
+        <li>
+          {i < items.length - 1 ? <a href={c.href}>{c.name}</a> : <span aria-current="page">{c.name}</span>}
+        </li>
+      ))
+    }
+  </ol>
+</nav>
+
+<style>
+  .crumbs ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.6rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .crumbs li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .crumbs li + li::before {
+    content: '';
+    width: 0.3rem;
+    height: 0.3rem;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.5;
+  }
+  .crumbs a {
+    transition: color 0.2s;
+  }
+  .crumbs a:hover {
+    color: var(--fg);
+  }
+  .crumbs li:last-child {
+    min-width: 0;
+  }
+  /* long article titles: the H1 already says it in full */
+  .crumbs [aria-current] {
+    color: var(--fg);
+    max-width: 34ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+</style>

@@ -1,0 +1,76 @@
+---
+import Base from '~/layouts/Base.astro';
+import PageHero from '~/components/PageHero.astro';
+import CaseGrid from '~/components/CaseGrid.astro';
+import CtaBand from '~/components/CtaBand.astro';
+import { localeParams, type Locale } from '~/i18n/locales';
+import { t } from '~/i18n/ui';
+import { getCases, getIndustries, slugOf } from '~/lib/content';
+import { breadcrumbs, graph, itemList, organization, webPage, website } from '~/lib/schema';
+import { pageUrl, trail } from '~/lib/page';
+
+export const getStaticPaths = localeParams;
+const lang = Astro.params.lang as Locale;
+const d = t(lang);
+const hub = d.workHub;
+const site = Astro.site!;
+const [cases, industries] = await Promise.all([getCases(lang), getIndustries(lang)]);
+// filter only by industries that actually have cases
+const used = new Set(cases.map((c) => c.data.industry));
+const filters = industries.filter((i) => used.has(slugOf(i)));
+const url = pageUrl(lang, '/work/', site);
+const crumbs = trail(lang, [{ name: d.nav.work, path: '/work/' }]);
+const links = cases.map((c) => ({ name: c.data.h1, url: pageUrl(lang, `/work/${slugOf(c)}/`, site) }));
+const jsonld = graph(
+  organization(lang, site),
+  website(site),
+  webPage({ site, lang, type: 'CollectionPage', url, name: hub.title, description: hub.description, breadcrumbId: `${url}#breadcrumb`, mainEntity: `${url}#list` }),
+  breadcrumbs(url, crumbs, site),
+  itemList(url, links),
+);
+---
+
+<Base lang={lang} title={hub.title} description={hub.description} path="/work/" jsonld={jsonld} current="work">
+  <PageHero lang={lang} crumbs={crumbs} h1={hub.h1} lead={hub.lead} cta={false} />
+  <section class="wk" data-section-theme="paper" aria-label={hub.h1}>
+    <div class="wrap">
+      <div class="wk__filter" data-filter="#case-list" role="group" aria-label={d.nav.industries}>
+        <button type="button" class="chip wk__btn" data-filter-value="*" aria-pressed="true">{hub.filterAll}</button>
+        {
+          filters.map((f) => (
+            <button type="button" class="chip wk__btn" data-filter-value={slugOf(f)} aria-pressed="false">
+              {f.data.navTitle}
+            </button>
+          ))
+        }
+      </div>
+      <CaseGrid lang={lang} cases={cases} id="case-list" headingLevel="h2" />
+    </div>
+  </section>
+  <CtaBand lang={lang} source="work-hub" />
+</Base>
+
+<style>
+  .wk {
+    padding-bottom: var(--section);
+  }
+  .wk__filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: clamp(2.5rem, 5vw, 4rem);
+  }
+  .wk__btn {
+    cursor: pointer;
+    font-size: 0.9rem;
+    padding: 0.6em 1.1em;
+  }
+  .wk__btn[aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--paper);
+    box-shadow: none;
+  }
+  :global(html:not(.js)) .wk__filter {
+    display: none;
+  }
+</style>

@@ -1,0 +1,92 @@
+---
+/**
+ * Single 404 for the whole site (GitHub Pages serves /404.html for every miss). The language is
+ * guessed client-side from the requested path, so the message and links match the visitor.
+ */
+import Base from '~/layouts/Base.astro';
+import { locales, lp } from '~/i18n/locales';
+import { ui } from '~/i18n/ui';
+
+const links = (['services', 'work', 'contacts'] as const);
+---
+
+<Base lang="ru" title={ui.ru.notFound.title} description={ui.ru.notFound.text} path="/404/" alternates={{ ru: lp('ru', '/'), uz: lp('uz', '/'), en: lp('en', '/') }} noindex>
+  <section class="nf" data-section-theme="paper">
+    <div class="wrap">
+      {
+        locales.map((l) => {
+          const d = ui[l];
+          return (
+            <div class="nf__lang" data-nf={l} hidden={l !== 'ru'} lang={l === 'uz' ? 'uz-Latn' : l}>
+              <p class="nf__code num">404</p>
+              <h1 class="nf__h">{d.notFound.h1}</h1>
+              <p class="nf__t">{d.notFound.text}</p>
+              <ul class="nf__links" role="list">
+                <li><a class="chip chip--link" href={lp(l, '/')}>{d.breadcrumbHome}</a></li>
+                {links.map((k) => (
+                  <li>
+                    <a class="chip chip--link" href={lp(l, `/${k}/`)}>{d.nav[k]}</a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })
+      }
+    </div>
+  </section>
+  <script is:inline>
+    (function () {
+      var m = location.pathname.match(/\/(ru|uz|en)(\/|$)/);
+      var l = m ? m[1] : null;
+      try {
+        l = l || localStorage.getItem('button-lang');
+      } catch (e) {}
+      if (!l || l === 'ru') return;
+      document.querySelectorAll('[data-nf]').forEach(function (el) {
+        el.hidden = el.getAttribute('data-nf') !== l;
+      });
+      document.documentElement.lang = l === 'uz' ? 'uz-Latn' : l;
+    })();
+  </script>
+</Base>
+
+<style>
+  .nf {
+    min-height: 80svh;
+    display: grid;
+    align-items: center;
+    padding-top: calc(var(--header-h) + 3rem);
+    padding-bottom: var(--section);
+  }
+  .nf__lang {
+    display: grid;
+    gap: 1.4rem;
+    max-width: 48rem;
+  }
+  .nf__lang[hidden] {
+    display: none;
+  }
+  .nf__code {
+    font-size: clamp(6rem, 22vw, 18rem);
+    font-weight: 700;
+    letter-spacing: -0.07em;
+    line-height: 0.8;
+    color: var(--red-ui);
+  }
+  .nf__h {
+    font-size: clamp(2rem, 4.6vw, 4rem);
+    font-weight: 600;
+    letter-spacing: -0.045em;
+    line-height: 1;
+  }
+  .nf__t {
+    color: var(--muted);
+    font-size: 1.1rem;
+  }
+  .nf__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+</style>

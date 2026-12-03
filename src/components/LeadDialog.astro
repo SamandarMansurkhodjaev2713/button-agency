@@ -1,0 +1,133 @@
+---
+import type { Locale } from '~/i18n/locales';
+import { t } from '~/i18n/ui';
+import { company } from '~/config/site';
+import LeadForm from './LeadForm.astro';
+import Icon from './Icon.astro';
+
+interface Props {
+  lang: Locale;
+}
+const { lang } = Astro.props;
+const d = t(lang);
+---
+
+<dialog class="lead-dialog" id="lead-dialog" aria-labelledby="lead-dialog-title" data-theme="paper">
+  <div class="lead-dialog__panel" data-lenis-prevent>
+    <div class="lead-dialog__head">
+      <span class="eyebrow">{d.form.eyebrow}</span>
+      <button type="button" class="lead-dialog__close" data-lead-close aria-label={d.close}><Icon name="close" /></button>
+    </div>
+    <h2 class="h2 lead-dialog__title" id="lead-dialog-title">{d.form.title}</h2>
+    <p class="muted lead-dialog__intro">{d.form.intro}</p>
+    <LeadForm lang={lang} id="lead-dialog-form" source="dialog" compact />
+    <div class="lead-dialog__alt">
+      <span class="muted">{d.form.or}</span>
+      <a href={company.telegram.url} target="_blank" rel="noopener" class="link"><Icon name="telegram" /> Telegram</a>
+      <a href={`tel:${company.tel}`} class="link"><Icon name="phone" /> {company.phone}</a>
+    </div>
+  </div>
+</dialog>
+
+<style>
+  .lead-dialog {
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: min(38rem, 100vw);
+    height: 100dvh;
+    max-height: none;
+    max-width: none;
+    margin: 0 0 0 auto;
+    padding: 0;
+    border: 0;
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: -40px 0 120px rgb(0 0 0 / 0.35);
+    transform: translateX(100%);
+    transition:
+      transform 0.75s var(--ease-out),
+      overlay 0.75s allow-discrete,
+      display 0.75s allow-discrete;
+  }
+  .lead-dialog[open] {
+    transform: none;
+  }
+  @starting-style {
+    .lead-dialog[open] {
+      transform: translateX(100%);
+    }
+  }
+  .lead-dialog::backdrop {
+    background: rgb(13 13 15 / 0);
+    backdrop-filter: blur(0);
+    transition:
+      background-color 0.6s,
+      backdrop-filter 0.6s,
+      overlay 0.6s allow-discrete,
+      display 0.6s allow-discrete;
+  }
+  .lead-dialog[open]::backdrop {
+    background: rgb(13 13 15 / 0.55);
+    backdrop-filter: blur(6px);
+  }
+  @starting-style {
+    .lead-dialog[open]::backdrop {
+      background: rgb(13 13 15 / 0);
+      backdrop-filter: blur(0);
+    }
+  }
+  .lead-dialog__panel {
+    height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: clamp(1.4rem, 3.5vw, 3rem);
+    display: grid;
+    align-content: start;
+    gap: 1.2rem;
+  }
+  .lead-dialog__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .lead-dialog__close {
+    width: 2.9rem;
+    height: 2.9rem;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+    transition:
+      transform 0.5s var(--ease-press),
+      background-color 0.3s;
+  }
+  .lead-dialog__close:hover {
+    transform: rotate(90deg);
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .lead-dialog__close :global(svg) {
+    width: 1.15rem;
+  }
+  .lead-dialog__title {
+    font-size: clamp(2.3rem, 5vw, 3.6rem);
+    margin-top: 1rem;
+  }
+  .lead-dialog__intro {
+    max-width: 32ch;
+    margin-bottom: 0.8rem;
+  }
+  .lead-dialog__alt {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem 1.4rem;
+    align-items: center;
+    padding-top: 1.4rem;
+    margin-top: 0.6rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.94rem;
+  }
+  .lead-dialog__alt :global(.icon) {
+    width: 1.05em;
+  }
+</style>

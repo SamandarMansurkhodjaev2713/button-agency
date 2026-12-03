@@ -1,0 +1,139 @@
+---
+/**
+ * Data processing policy for the enquiry form. Written to describe exactly what the site does
+ * (form fields → agency lead endpoint / Telegram fallback, optional analytics). The operator's
+ * legal name and the effective date are placeholders the team must fill — see docs/data-request.md.
+ */
+import Base from '~/layouts/Base.astro';
+import PageHero from '~/components/PageHero.astro';
+import { localeParams, lp, type Locale } from '~/i18n/locales';
+import { t } from '~/i18n/ui';
+import { company } from '~/config/site';
+import { breadcrumbs, graph, organization, webPage, website } from '~/lib/schema';
+import { pageUrl, trail } from '~/lib/page';
+
+export const getStaticPaths = localeParams;
+const lang = Astro.params.lang as Locale;
+const d = t(lang);
+const P = d.privacy;
+const site = Astro.site!;
+const operator = company.legalName ?? 'BUTTON';
+const contact = `${company.phone}, Telegram ${company.telegram.handle}`;
+
+type Block = { h: string; p?: string[]; list?: string[] };
+const body: Record<Locale, Block[]> = {
+  ru: [
+    { h: 'Кто обрабатывает данные', p: [`Оператор — маркетинговое агентство ${operator}, Ташкент, Узбекистан. По вопросам обработки данных: ${contact}.`] },
+    {
+      h: 'Какие данные мы получаем',
+      p: ['Только те, что вы сами указываете в форме заявки:'],
+      list: ['имя;', 'номер телефона;', 'название компании и сфера деятельности;', 'работаете ли вы сейчас с маркетинговым агентством.'],
+    },
+    {
+      h: 'Зачем',
+      p: ['Чтобы связаться с вами по заявке, уточнить задачу и подготовить предложение. Мы не продаём данные и не передаём их третьим лицам для рекламы.'],
+    },
+    {
+      h: 'Как данные передаются',
+      p: [
+        'Заявка отправляется по защищённому соединению (HTTPS) в систему приёма заявок агентства. Если отправка не удалась, сайт предлагает отправить тот же текст вручную через Telegram — в этом случае сообщение уходит через ваш аккаунт Telegram.',
+      ],
+    },
+    {
+      h: 'Аналитика',
+      p: [
+        'Сайт может использовать сервисы веб-аналитики (например, Google Analytics, Яндекс Метрика, Meta Pixel), чтобы понимать, какие страницы полезны и откуда приходят заявки. Эти сервисы обрабатывают обезличенные технические данные: тип устройства, страницы, источник перехода. Блокировка cookie в браузере не мешает пользоваться сайтом.',
+      ],
+    },
+    { h: 'Сколько храним', p: ['Столько, сколько нужно для ответа на заявку и последующего сотрудничества, либо до вашего запроса на удаление.'] },
+    {
+      h: 'Ваши права',
+      p: [`Вы можете запросить, какие данные о вас хранятся, исправить их или удалить. Напишите или позвоните: ${contact}.`, 'Обработка осуществляется в соответствии с Законом Республики Узбекистан «О персональных данных».'],
+    },
+  ],
+  uz: [
+    { h: 'Ma’lumotlarni kim qayta ishlaydi', p: [`Operator — ${operator} marketing agentligi, Toshkent, O‘zbekiston. Ma’lumotlar bo‘yicha savollar uchun: ${contact}.`] },
+    {
+      h: 'Qanday ma’lumotlarni olamiz',
+      p: ['Faqat ariza shaklida o‘zingiz ko‘rsatgan ma’lumotlarni:'],
+      list: ['ism;', 'telefon raqami;', 'kompaniya nomi va faoliyat sohasi;', 'hozir marketing agentligi bilan ishlayotganingiz yoki yo‘qligi.'],
+    },
+    { h: 'Nima uchun', p: ['Ariza bo‘yicha siz bilan bog‘lanish, vazifani aniqlashtirish va taklif tayyorlash uchun. Ma’lumotlarni sotmaymiz va reklama maqsadida uchinchi shaxslarga bermaymiz.'] },
+    {
+      h: 'Ma’lumotlar qanday uzatiladi',
+      p: ['Ariza himoyalangan ulanish (HTTPS) orqali agentlikning arizalarni qabul qilish tizimiga yuboriladi. Yuborish amalga oshmasa, sayt xuddi shu matnni Telegram orqali qo‘lda yuborishni taklif qiladi — bu holda xabar sizning Telegram akkauntingiz orqali ketadi.'],
+    },
+    {
+      h: 'Analitika',
+      p: ['Sayt qaysi sahifalar foydali ekanini va arizalar qayerdan kelayotganini tushunish uchun veb-analitika xizmatlaridan (masalan, Google Analytics, Yandex Metrika, Meta Pixel) foydalanishi mumkin. Bu xizmatlar shaxsni aniqlamaydigan texnik ma’lumotlarni qayta ishlaydi: qurilma turi, sahifalar, o‘tish manbasi. Brauzerda cookie’ni bloklash saytdan foydalanishga xalaqit bermaydi.'],
+    },
+    { h: 'Qancha saqlaymiz', p: ['Arizaga javob berish va keyingi hamkorlik uchun zarur bo‘lgan muddatda yoki siz o‘chirishni so‘ragunga qadar.'] },
+    {
+      h: 'Sizning huquqlaringiz',
+      p: [`Siz haqingizda qanday ma’lumotlar saqlanayotganini so‘rashingiz, ularni tuzatishingiz yoki o‘chirishingiz mumkin. Yozing yoki qo‘ng‘iroq qiling: ${contact}.`, 'Ma’lumotlar O‘zbekiston Respublikasining «Shaxsga doir ma’lumotlar to‘g‘risida»gi Qonuniga muvofiq qayta ishlanadi.'],
+    },
+  ],
+  en: [
+    { h: 'Who processes the data', p: [`The operator is ${operator}, a marketing agency in Tashkent, Uzbekistan. For data questions: ${contact}.`] },
+    {
+      h: 'What we receive',
+      p: ['Only what you enter in the enquiry form:'],
+      list: ['your name;', 'phone number;', 'company name and industry;', 'whether you currently work with a marketing agency.'],
+    },
+    { h: 'Why', p: ['To contact you about your enquiry, clarify the task and prepare a proposal. We do not sell the data or share it with third parties for advertising.'] },
+    {
+      h: 'How it is transmitted',
+      p: ['The enquiry is sent over an encrypted connection (HTTPS) to the agency’s lead intake system. If sending fails, the site offers to send the same text manually via Telegram — in that case the message goes through your own Telegram account.'],
+    },
+    {
+      h: 'Analytics',
+      p: ['The site may use web analytics services (such as Google Analytics, Yandex Metrica or Meta Pixel) to understand which pages are useful and where enquiries come from. These services process non-identifying technical data: device type, pages viewed, referral source. Blocking cookies in your browser does not prevent you from using the site.'],
+    },
+    { h: 'How long we keep it', p: ['As long as needed to respond to the enquiry and for any subsequent cooperation, or until you ask us to delete it.'] },
+    {
+      h: 'Your rights',
+      p: [`You can ask what data we hold about you, correct it or have it deleted. Write or call: ${contact}.`, 'Processing follows the Law of the Republic of Uzbekistan “On Personal Data”.'],
+    },
+  ],
+};
+
+const url = pageUrl(lang, '/privacy/', site);
+const crumbs = trail(lang, [{ name: d.footer.privacy, path: '/privacy/' }]);
+const jsonld = graph(organization(lang, site), website(site), webPage({ site, lang, url, name: P.title, description: P.description, breadcrumbId: `${url}#breadcrumb` }), breadcrumbs(url, crumbs, site));
+---
+
+<Base lang={lang} title={P.title} description={P.description} path="/privacy/" jsonld={jsonld}>
+  <PageHero lang={lang} crumbs={crumbs} h1={P.h1} cta={false} size="l" />
+  <section class="pv" data-section-theme="paper">
+    <div class="wrap">
+      <div class="prose pv__body">
+        {
+          body[lang].map((b) => (
+            <>
+              <h2>{b.h}</h2>
+              {b.p?.map((x) => <p>{x}</p>)}
+              {b.list && (
+                <ul>
+                  {b.list.map((x) => <li>{x}</li>)}
+                </ul>
+              )}
+            </>
+          ))
+        }
+        <p class="pv__back"><a href={lp(lang, '/contacts/')}>{d.nav.contacts} →</a></p>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .pv {
+    padding-bottom: var(--section);
+  }
+  .pv__body {
+    max-width: 46rem;
+  }
+  .pv__back {
+    margin-top: 2.5rem;
+  }
+</style>

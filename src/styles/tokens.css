@@ -1,0 +1,113 @@
+/* ─────────────────────────────────────────────────────────────
+   BUTTON design tokens
+   Paper / Ink / Signal red. One accent, used like a button: rarely, decisively.
+   ───────────────────────────────────────────────────────────── */
+
+@font-face {
+  font-family: 'Onest';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../assets/fonts/onest-cyrillic.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: 'Onest';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../assets/fonts/onest-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Onest';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../assets/fonts/onest-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* Metric-matched fallbacks keep CLS at zero while web fonts swap in. */
+@font-face {
+  font-family: 'Onest Fallback';
+  src: local('Arial'), local('Helvetica Neue'), local('Helvetica');
+  size-adjust: 104%;
+  ascent-override: 96%;
+  descent-override: 25%;
+  line-gap-override: 0%;
+}
+:root {
+  /* colour */
+  --paper: #f1eee7;
+  --paper-2: #e7e3d9;
+  --paper-3: #dcd7cb;
+  --ink: #0d0d0f;
+  --ink-2: #16161a;
+  --ink-3: #232328;
+  --red: #ff003c;
+  --red-ui: #e4003a; /* white text on this passes WCAG AA */
+  --red-deep: #b8002f;
+  --white: #ffffff;
+
+  /* theme (paper by default) */
+  --bg: var(--paper);
+  --fg: var(--ink);
+  --muted: #5b5852;
+  --line: rgb(13 13 15 / 0.14);
+  --line-strong: rgb(13 13 15 / 0.32);
+  --surface: rgb(13 13 15 / 0.04);
+  --surface-2: rgb(13 13 15 / 0.07);
+  --accent-text: var(--red-ui);
+
+  /* type */
+  --font-sans: 'Onest', 'Onest Fallback', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --fs-mega: clamp(3.3rem, 12.2vw, 13.5rem);
+  --fs-display: clamp(2.5rem, 6.6vw, 7.25rem);
+  --fs-h1: clamp(2.5rem, 6.4vw, 6.25rem);
+  --fs-h2: clamp(2.15rem, 5.2vw, 5.4rem);
+  --fs-h3: clamp(1.35rem, 2vw, 1.9rem);
+  --fs-h4: clamp(1.1rem, 1.3vw, 1.3rem);
+  --fs-lead: clamp(1.15rem, 1.55vw, 1.5rem);
+  --fs-body: clamp(1rem, 0.96rem + 0.18vw, 1.125rem);
+  --fs-small: 0.9rem;
+  --fs-label: 0.75rem;
+
+  /* space */
+  --gutter: clamp(1.25rem, 3.6vw, 3.5rem);
+  --section: clamp(5.5rem, 13vw, 12rem);
+  --header-h: 4.75rem;
+  --radius: 1.25rem;
+  --radius-lg: 2rem;
+
+  /* motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-press: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur: 0.7s;
+
+  color-scheme: light;
+}
+
+[data-theme='ink'] {
+  --bg: var(--ink);
+  --fg: var(--paper);
+  --muted: #a19e96;
+  --line: rgb(241 238 231 / 0.14);
+  --line-strong: rgb(241 238 231 / 0.34);
+  --surface: rgb(241 238 231 / 0.05);
+  --surface-2: rgb(241 238 231 / 0.09);
+  --accent-text: var(--red);
+  color-scheme: dark;
+}
+
+[data-theme='red'] {
+  --bg: var(--red-ui);
+  --fg: var(--white);
+  --muted: rgb(255 255 255 / 0.82);
+  --line: rgb(255 255 255 / 0.24);
+  --line-strong: rgb(255 255 255 / 0.5);
+  --surface: rgb(255 255 255 / 0.08);
+  --surface-2: rgb(255 255 255 / 0.14);
+  --accent-text: var(--white);
+}

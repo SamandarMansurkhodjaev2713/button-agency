@@ -1,0 +1,129 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { lp, type Locale } from '~/i18n/locales';
+import { slugOf } from '~/lib/content';
+import { t } from '~/i18n/ui';
+import CaseArt from './CaseArt.astro';
+import Icon from '../Icon.astro';
+
+interface Props {
+  entry: CollectionEntry<'cases'>;
+  lang: Locale;
+  index?: number;
+  headingLevel?: 'h2' | 'h3';
+  layout?: 'tall' | 'wide';
+}
+const { entry, lang, index = 0, headingLevel = 'h3', layout = 'tall' } = Astro.props;
+const d = t(lang);
+const slug = slugOf(entry);
+const H = headingLevel;
+const c = entry.data;
+---
+
+<a class:list={['case-card', `case-card--${layout}`]} href={lp(lang, `/work/${slug}/`)} data-cursor={d.cta.open} data-tags={`${c.industry} ${c.services.join(' ')}`}>
+  <div class="case-card__media">
+    <CaseArt art={c.art} client={c.client} metric={c.metric} image={c.image} vt={`case-${slug}`} />
+  </div>
+  <div class="case-card__body">
+    <span class="case-card__idx num">{String(index + 1).padStart(2, '0')}</span>
+    <div>
+      <p class="case-card__cat label muted">{c.category}</p>
+      <H class="case-card__title h3">{c.client}</H>
+      <p class="case-card__sum">{c.summary}</p>
+    </div>
+    <div class="case-card__metric">
+      <span class="case-card__value num">{c.metric.value}</span>
+      <span class="case-card__label muted">{c.metric.label}</span>
+    </div>
+    <span class="case-card__go" aria-hidden="true"><Icon name="arrow" /></span>
+  </div>
+</a>
+
+<style>
+  .case-card {
+    display: grid;
+    gap: 1.4rem;
+    align-content: start;
+  }
+  .case-card__media {
+    aspect-ratio: 4 / 5;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    transition: transform 0.9s var(--ease-out);
+  }
+  .case-card--wide .case-card__media {
+    aspect-ratio: 16 / 11;
+  }
+  .case-card:hover .case-card__media {
+    transform: scale(0.985);
+  }
+  .case-card__body {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 0.4rem 1.2rem;
+    align-items: start;
+  }
+  .case-card__idx {
+    font-size: 0.8rem;
+    color: var(--muted);
+    padding-top: 0.25rem;
+  }
+  .case-card__cat {
+    margin-bottom: 0.5rem;
+  }
+  .case-card__title {
+    font-size: clamp(1.5rem, 2.4vw, 2.2rem);
+    letter-spacing: -0.035em;
+  }
+  .case-card__sum {
+    margin-top: 0.5rem;
+    color: var(--muted);
+    font-size: 0.95rem;
+    max-width: 36ch;
+  }
+  .case-card__metric {
+    grid-column: 2;
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    margin-top: 0.6rem;
+    padding-top: 0.8rem;
+    border-top: 1px solid var(--line);
+  }
+  .case-card__value {
+    font-size: 1.35rem;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    color: var(--accent-text);
+  }
+  .case-card__label {
+    font-size: 0.85rem;
+  }
+  .case-card__go {
+    grid-column: 3;
+    grid-row: 1;
+    width: 2.8rem;
+    height: 2.8rem;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+    transition:
+      background-color 0.35s,
+      color 0.35s,
+      transform 0.5s var(--ease-out),
+      box-shadow 0.35s;
+  }
+  .case-card__go :global(svg) {
+    width: 1rem;
+    transition: transform 0.5s var(--ease-out);
+  }
+  .case-card:hover .case-card__go {
+    background: var(--red-ui);
+    color: var(--white);
+    box-shadow: none;
+  }
+  .case-card:hover .case-card__go :global(svg) {
+    transform: rotate(45deg);
+  }
+</style>

@@ -1,0 +1,52 @@
+---
+import Base from '~/layouts/Base.astro';
+import Hero from '~/components/home/Hero.astro';
+import LogoMarquee from '~/components/LogoMarquee.astro';
+import Manifesto from '~/components/home/Manifesto.astro';
+import WorkGallery from '~/components/home/WorkGallery.astro';
+import ServicesList from '~/components/home/ServicesList.astro';
+import Goals from '~/components/home/Goals.astro';
+import IndustriesGrid from '~/components/home/IndustriesGrid.astro';
+import Process from '~/components/home/Process.astro';
+import Why from '~/components/home/Why.astro';
+import InsightsPreview from '~/components/home/InsightsPreview.astro';
+import FaqSection from '~/components/FaqSection.astro';
+import CtaBand from '~/components/CtaBand.astro';
+import { abs, localeParams, lp, url, type Locale } from '~/i18n/locales';
+import { t } from '~/i18n/ui';
+import { getCases, getIndustries, getInsights, getServices, slugOf } from '~/lib/content';
+import { faqPage, graph, itemList, organization, webPage, website } from '~/lib/schema';
+
+export const getStaticPaths = localeParams;
+
+const lang = Astro.params.lang as Locale;
+const d = t(lang);
+const h = d.home;
+const site = Astro.site!;
+const [services, industries, cases, insights] = await Promise.all([getServices(lang), getIndustries(lang), getCases(lang), getInsights(lang)]);
+
+const pageUrl = abs(lp(lang, '/'), site);
+const svcLinks = services.map((s) => ({ name: s.data.navTitle, url: abs(lp(lang, `/services/${slugOf(s)}/`), site) }));
+const jsonld = graph(
+  organization(lang, site, svcLinks),
+  website(site),
+  webPage({ site, lang, url: pageUrl, name: h.title, description: h.description, mainEntity: `${pageUrl}#faq` }),
+  { ...itemList(pageUrl, svcLinks), name: d.nav.services },
+  faqPage(pageUrl, h.faq, lang),
+);
+---
+
+<Base lang={lang} title={h.title} description={h.description} path="/" xDefault={url("/")} jsonld={jsonld} current="home">
+  <Hero lang={lang} />
+  <LogoMarquee title={h.logosTitle} />
+  <Manifesto lang={lang} />
+  <WorkGallery lang={lang} cases={cases} />
+  <ServicesList lang={lang} services={services} />
+  <Goals lang={lang} services={services} />
+  <IndustriesGrid lang={lang} industries={industries} />
+  <Process lang={lang} />
+  <Why lang={lang} />
+  <InsightsPreview lang={lang} insights={insights} />
+  <FaqSection eyebrow={h.faqEyebrow} title={h.faqTitle} items={h.faq} />
+  <CtaBand lang={lang} source="home" />
+</Base>

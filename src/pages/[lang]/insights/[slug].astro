@@ -1,0 +1,298 @@
+---
+import Base from '~/layouts/Base.astro';
+import Breadcrumbs from '~/components/Breadcrumbs.astro';
+import InsightCover from '~/components/insight/InsightCover.astro';
+import InsightCard from '~/components/insight/InsightCard.astro';
+import Faq from '~/components/Faq.astro';
+import CtaBand from '~/components/CtaBand.astro';
+import Btn from '~/components/Btn.astro';
+import Icon from '~/components/Icon.astro';
+import { locales, lp, url as assetUrl, type Locale } from '~/i18n/locales';
+import { t } from '~/i18n/ui';
+import { completeSlugs, getEntry, getInsights, getServices, gitLastModified, pickBySlugs, renderMarkdown, slugOf } from '~/lib/content';
+import { article, breadcrumbs, faqPage, graph, organization, webPage, website } from '~/lib/schema';
+import { fmtDate, splitWords } from '~/lib/text';
+import { iso, pageUrl, trail } from '~/lib/page';
+
+export async function getStaticPaths() {
+  const slugs = await completeSlugs('insights');
+  return locales.flatMap((lang) => slugs.map((slug) => ({ params: { lang, slug } })));
+}
+
+const lang = Astro.params.lang as Locale;
+const slug = Astro.params.slug!;
+const d = t(lang);
+const L = d.article;
+const site = Astro.site!;
+const entry = (await getEntry('insights', lang, slug))!;
+const a = entry.data;
+const [allInsights, allServices] = await Promise.all([getInsights(lang), getServices(lang)]);
+const services = pickBySlugs(allServices, a.relatedServices);
+const more = allInsights.filter((x) => slugOf(x) !== slug).slice(0, 2);
+const body = renderMarkdown(entry.body ?? '', lang);
+const published = iso(a.published)!;
+const modified = gitLastModified(entry.filePath) ?? iso(a.updated) ?? published;
+const showUpdated = a.updated && +a.updated > +a.published;
+const h1 = splitWords(a.h1);
+
+const path = `/insights/${slug}/`;
+const url = pageUrl(lang, path, site);
+const crumbs = trail(lang, [
+  { name: d.nav.insights, path: '/insights/' },
+  { name: a.h1, path },
+]);
+const ogImage = assetUrl(`/og/${lang}.png`);
+const jsonld = graph(
+  organization(lang, site),
+  website(site),
+  webPage({ site, lang, url, name: a.title, description: a.description, breadcrumbId: `${url}#breadcrumb`, datePublished: published, dateModified: modified, mainEntity: `${url}#article` }),
+  breadcrumbs(url, crumbs, site),
+  article({
+    site,
+    lang,
+    url,
+    type: 'BlogPosting',
+    headline: a.h1,
+    description: a.description,
+    image: new URL(ogImage, site).href,
+    datePublished: published,
+    dateModified: modified,
+    section: a.category,
+    keywords: a.keywords,
+    words: body.words,
+    authorName: L.authorName,
+  }),
+  a.faq ? faqPage(url, a.faq, lang) : null,
+);
+---
+
+<Base lang={lang} title={a.title} description={a.description} path={path} jsonld={jsonld} ogType="article" published={published} modified={modified} current="insights">
+  <article class="ar" aria-labelledby="page-title">
+    <header class="ar-hero" data-section-theme="paper">
+      <div class="wrap ar-hero__grid">
+        <div class="intro-fade"><Breadcrumbs items={crumbs} label={d.breadcrumbHome} /></div>
+        <p class="ar-meta label intro-up" style="--d:.1s">
+          <span class="ar-cat">{a.category}</span>
+          <span>{L.published} <time datetime={published.slice(0, 10)}>{fmtDate(a.published, lang)}</time></span>
+          {showUpdated && <span>{L.updated} <time datetime={iso(a.updated)!.slice(0, 10)}>{fmtDate(a.updated!, lang)}</time></span>}
+          <span>{L.readingTime(body.minutes)}</span>
+          <span>{L.by}: {L.authorName}</span>
+        </p>
+        <h1 class="ar-title intro" id="page-title" set:html={h1.html} />
+        <p class="ar-lead intro-up" style="--d:.45s">{a.lead}</p>
+        <div class="ar-cover intro-fade" style="--d:.3s">
+          <InsightCover cover={a.cover} size="hero" vt={`ins-${slug}`} />
+        </div>
+      </div>
+    </header>
+
+    <div class="wrap ar-body" data-section-theme="paper">
+      <aside class="ar-side">
+        {
+          body.toc.length > 1 && (
+            <nav class="ar-toc" aria-label={L.toc}>
+              <p class="label">{L.toc}</p>
+              <ol role="list">
+                {body.toc
+                  .filter((x) => x.depth === 2)
+                  .map((x) => (
+                    <li>
+                      <a href={`#${x.id}`}>{x.text}</a>
+                    </li>
+                  ))}
+              </ol>
+            </nav>
+          )
+        }
+        <div class="ar-side__cta">
+          <Btn lead={`article-${slug}`} size="small" data-lead-context={a.h1}>{d.cta.article}</Btn>
+        </div>
+      </aside>
+
+      <div class="ar-main">
+        <section class="ar-take" aria-labelledby="take-title">
+          <h2 class="label" id="take-title">{L.takeaways}</h2>
+          <ul class="ticks ticks--red" role="list">
+            {a.takeaways.map((x) => <li>{x}</li>)}
+          </ul>
+        </section>
+
+        <div class="prose" set:html={body.html} />
+
+        {
+          a.faq && (
+            <section class="ar-faq" aria-labelledby="afaq-title">
+              <h2 class="ar-faq__h" id="afaq-title">{L.faq}</h2>
+              <Faq items={a.faq} open={-1} />
+            </section>
+          )
+        }
+
+        {
+          services.length > 0 && (
+            <section class="ar-rel" aria-labelledby="arel-title">
+              <h2 class="label" id="arel-title">{L.related}</h2>
+              <ul class="rel__list" role="list">
+                {services.map((s) => (
+                  <li>
+                    <a href={lp(lang, `/services/${slugOf(s)}/`)}>
+                      <span class="rel__t">{s.data.navTitle}</span>
+                      <span class="rel__s">{s.data.summary}</span>
+                      <Icon name="arrow" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )
+        }
+      </div>
+    </div>
+  </article>
+
+  {
+    more.length > 0 && (
+      <section class="ar-more" data-section-theme="paper" aria-labelledby="more-title">
+        <div class="wrap">
+          <h2 class="h2 ar-more__h" id="more-title">{L.more}</h2>
+          <ul class="ar-more__grid" role="list">
+            {more.map((m) => (
+              <li>
+                <InsightCard entry={m} lang={lang} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    )
+  }
+
+  <CtaBand lang={lang} source={`article-${slug}`} />
+</Base>
+
+<style>
+  .ar-hero {
+    padding-top: calc(var(--header-h) + clamp(2rem, 6vh, 4rem));
+  }
+  .ar-hero__grid {
+    display: grid;
+    gap: clamp(1.2rem, 2.6vh, 1.8rem);
+    max-width: 72rem;
+  }
+  .ar-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.2rem;
+    color: var(--muted);
+  }
+  .ar-cat {
+    color: var(--accent-text);
+  }
+  .ar-title {
+    font-size: clamp(2.2rem, 5vw, 4.8rem);
+    font-weight: 600;
+    letter-spacing: -0.045em;
+    line-height: 1;
+    text-wrap: balance;
+    max-width: 20ch;
+  }
+  .ar-lead {
+    font-size: clamp(1.1rem, 1.45vw, 1.35rem);
+    line-height: 1.45;
+    max-width: 56ch;
+  }
+  .ar-cover {
+    margin-top: clamp(1rem, 3vw, 2rem);
+  }
+  .ar-body {
+    display: grid;
+    grid-template-columns: minmax(0, 16rem) minmax(0, 46rem);
+    justify-content: space-between;
+    gap: clamp(2rem, 5vw, 5rem);
+    padding-block: clamp(3rem, 7vw, 6rem);
+  }
+  .ar-side {
+    position: sticky;
+    top: 6rem;
+    align-self: start;
+    display: grid;
+    gap: 2rem;
+  }
+  .ar-toc .label {
+    color: var(--muted);
+    margin-bottom: 0.8rem;
+  }
+  .ar-toc ol {
+    display: grid;
+    gap: 0.6rem;
+    font-size: 0.92rem;
+    line-height: 1.35;
+  }
+  .ar-toc a {
+    color: var(--muted);
+    transition: color 0.25s;
+  }
+  .ar-toc a:hover {
+    color: var(--fg);
+  }
+  .ar-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(2.5rem, 5vw, 4rem);
+  }
+  .ar-take {
+    padding: clamp(1.3rem, 2.6vw, 2rem);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--line);
+    display: grid;
+    gap: 0.8rem;
+  }
+  .ar-take .label,
+  .ar-rel .label {
+    color: var(--muted);
+  }
+  .ar-take .ticks {
+    border-top: 0;
+  }
+  .ar-take .ticks > li:last-child {
+    border-bottom: 0;
+  }
+  .ar-faq__h {
+    font-size: clamp(1.6rem, 2.6vw, 2.4rem);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    margin-bottom: 1.2rem;
+  }
+  .ar-rel {
+    display: grid;
+    gap: 1rem;
+  }
+  .ar-more {
+    padding-block: clamp(3rem, 7vw, 6rem);
+    border-top: 1px solid var(--line);
+  }
+  .ar-more__h {
+    font-size: var(--fs-h2);
+    margin-bottom: clamp(2rem, 4vw, 3rem);
+  }
+  .ar-more__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(1.5rem, 3vw, 3rem);
+  }
+  @media (max-width: 960px) {
+    .ar-body {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ar-side {
+      position: static;
+      order: 2;
+    }
+  }
+  @media (max-width: 640px) {
+    .ar-more__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

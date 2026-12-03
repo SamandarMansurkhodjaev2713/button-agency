@@ -1,0 +1,50 @@
+---
+import Icon from './Icon.astro';
+
+interface Props {
+  href?: string;
+  variant?: 'primary' | 'ghost' | 'plain';
+  size?: 'small' | 'default';
+  lead?: boolean | string;
+  icon?: 'arrow' | 'arrow-down' | 'telegram' | 'phone';
+  class?: string;
+  magnetic?: boolean;
+  type?: 'button' | 'submit';
+  external?: boolean;
+  cursor?: string;
+  [key: string]: unknown;
+}
+
+const {
+  href,
+  variant = 'primary',
+  size = 'default',
+  lead = false,
+  icon = 'arrow',
+  class: cls = '',
+  magnetic = true,
+  type = 'button',
+  external = false,
+  cursor,
+  ...rest
+} = Astro.props;
+const label = await Astro.slots.render('default');
+const classes = ['btn', `btn--${variant}`, size === 'small' && 'btn--small', cls].filter(Boolean).join(' ');
+const Tag = href ? 'a' : 'button';
+const leadAttr = lead ? { 'data-lead': typeof lead === 'string' ? lead : '' } : {};
+const extAttr = external ? { target: '_blank', rel: 'noopener' } : {};
+---
+
+<Tag
+  class={classes}
+  href={href}
+  type={href ? undefined : type}
+  data-magnetic={magnetic ? '' : undefined}
+  data-cursor={cursor}
+  {...leadAttr}
+  {...extAttr}
+  {...rest}
+>
+  <span class="btn__label"><span set:html={label} /><span aria-hidden="true" set:html={label} /></span>
+  <span class="btn__icon" aria-hidden="true"><Icon name={icon} /></span>
+</Tag>

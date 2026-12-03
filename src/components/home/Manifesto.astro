@@ -1,0 +1,114 @@
+---
+import type { Locale } from '~/i18n/locales';
+import { t } from '~/i18n/ui';
+import { splitWords } from '~/lib/text';
+
+interface Props {
+  lang: Locale;
+}
+const { lang } = Astro.props;
+const h = t(lang).home;
+const words = splitWords(h.manifesto);
+---
+
+<section class="mf" data-section-theme="ink" data-theme="ink" aria-labelledby="mf-title">
+  <div class="mf__pin" data-progress="pin" style={`--n:${words.count}`}>
+    <div class="mf__sticky wrap">
+      <p class="eyebrow mf__eyebrow" id="mf-title">{h.manifestoEyebrow}</p>
+      <p class="mf__text" set:html={words.html} />
+    </div>
+  </div>
+  <div class="wrap">
+    <ol class="mf__triad" role="list" data-reveal="stagger">
+      {
+        h.triad.map((x, i) => (
+          <li>
+            <span class="mf__idx num">0{i + 1}</span>
+            <p class="mf__word">{x.word}</p>
+            <h3 class="h4">{x.title}</h3>
+            <p class="muted">{x.text}</p>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>
+
+<style>
+  .mf {
+    position: relative;
+    padding-bottom: var(--section);
+  }
+  .mf__pin {
+    height: 210vh;
+  }
+  .mf__sticky {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    display: grid;
+    align-content: center;
+    gap: 2.2rem;
+  }
+  .mf__text {
+    font-size: clamp(1.9rem, 4.6vw, 4.6rem);
+    font-weight: 560;
+    letter-spacing: -0.04em;
+    line-height: 1.05;
+    max-width: 22ch;
+  }
+  .mf__text :global(.w) {
+    overflow: visible;
+  }
+  .mf__text :global(.w > span) {
+    opacity: clamp(0.14, calc(var(--p, 1) * (var(--n) + 8) - var(--i)), 1);
+    transition: opacity 0.15s linear;
+  }
+  .mf__text :global(b) {
+    font-weight: inherit;
+  }
+  .mf__text :global(b .w > span) {
+    color: var(--red);
+  }
+  html:not(.js) .mf__pin {
+    height: auto;
+  }
+  html:not(.js) .mf__sticky {
+    position: static;
+    height: auto;
+    padding-block: var(--section);
+  }
+  .mf__triad {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(1rem, 2vw, 2rem);
+    margin-top: clamp(1rem, 4vw, 3rem);
+  }
+  .mf__triad li {
+    display: grid;
+    gap: 0.8rem;
+    align-content: start;
+    padding-top: 1.4rem;
+    border-top: 1px solid var(--line);
+  }
+  .mf__idx {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .mf__word {
+    font-size: clamp(2.4rem, 4.4vw, 4.2rem);
+    font-weight: 600;
+    letter-spacing: -0.045em;
+    line-height: 1;
+    color: var(--red);
+    margin-block: 0.4rem 0.6rem;
+  }
+  @media (max-width: 860px) {
+    .mf__pin {
+      height: 170vh;
+    }
+    .mf__triad {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

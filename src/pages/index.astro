@@ -1,0 +1,133 @@
+---
+/**
+ * Root URL: the x-default language gateway. It is a real, indexable page (names the agency,
+ * links every locale) rather than a blind redirect, so crawlers and AI agents always land on
+ * content. Returning visitors who already picked a language are sent straight to it.
+ */
+import '~/styles/tokens.css';
+import '~/styles/base.css';
+import { abs, locales, localeMeta, lp, url } from '~/i18n/locales';
+import { ui } from '~/i18n/ui';
+import { graph, organization, website } from '~/lib/schema';
+import onestCyr from '~/assets/fonts/onest-cyrillic.woff2?url';
+import onestLat from '~/assets/fonts/onest-latin.woff2?url';
+
+const site = Astro.site!;
+const g = ui.en.gateway;
+const canonical = abs(url('/'), site);
+const jsonld = graph(organization('en', site), website(site));
+const lines: Record<string, string> = {
+  ru: 'Маркетинговое агентство в Ташкенте',
+  uz: 'Toshkentdagi marketing agentligi',
+  en: 'Marketing agency in Tashkent',
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <script is:inline define:vars={{ base: url('/') }}>
+      try {
+        var l = localStorage.getItem('button-lang');
+        if (l === 'ru' || l === 'uz' || l === 'en') location.replace(base + l + '/');
+      } catch (e) {}
+    </script>
+    <title>{g.title}</title>
+    <meta name="description" content={g.description} />
+    <link rel="canonical" href={canonical} />
+    {locales.map((l) => <link rel="alternate" hreflang={localeMeta[l].hreflang} href={abs(lp(l, '/'), site)} />)}
+    <link rel="alternate" hreflang="x-default" href={canonical} />
+    <meta property="og:title" content={g.title} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={abs(url('/og/en.png'), site)} />
+    <meta name="theme-color" content="#0d0d0f" />
+    <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
+    <link rel="preload" href={onestLat} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={onestCyr} as="font" type="font/woff2" crossorigin />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonld)} />
+  </head>
+  <body class="gw">
+    <main class="gw__main">
+      <p class="gw__brand" aria-label="BUTTON">BUTTON</p>
+      <h1 class="gw__h">
+        <span lang="ru">Выберите язык</span>
+        <span lang="uz-Latn">Tilni tanlang</span>
+        <span lang="en">Choose a language</span>
+      </h1>
+      <ul class="gw__list" role="list">
+        {
+          locales.map((l) => (
+            <li>
+              <a href={lp(l, '/')} hreflang={localeMeta[l].hreflang} lang={localeMeta[l].htmlLang}>
+                <span class="gw__name">{localeMeta[l].name}</span>
+                <span class="gw__line">{lines[l]}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </main>
+  </body>
+</html>
+
+<style>
+  .gw {
+    min-height: 100svh;
+    background: var(--ink);
+    color: var(--paper);
+    display: grid;
+  }
+  .gw__main {
+    width: min(100% - 2.5rem, 64rem);
+    margin: auto;
+    padding-block: 3rem;
+    display: grid;
+    gap: clamp(1.5rem, 4vh, 3rem);
+  }
+  .gw__brand {
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    font-size: 1.1rem;
+  }
+  .gw__h {
+    display: grid;
+    font-size: clamp(2.2rem, 6vw, 5rem);
+    font-weight: 600;
+    letter-spacing: -0.05em;
+    line-height: 0.98;
+  }
+  .gw__h span:not(:first-child) {
+    color: rgb(241 238 231 / 0.42);
+  }
+  .gw__list {
+    display: grid;
+    border-top: 1px solid rgb(241 238 231 / 0.18);
+  }
+  .gw__list a {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.4rem 2rem;
+    padding: 1.4rem 0;
+    border-bottom: 1px solid rgb(241 238 231 / 0.18);
+    transition:
+      color 0.3s,
+      padding 0.4s var(--ease-out);
+  }
+  .gw__list a:hover,
+  .gw__list a:focus-visible {
+    color: var(--red);
+    padding-left: 0.8rem;
+  }
+  .gw__name {
+    font-size: clamp(1.6rem, 3.4vw, 2.6rem);
+    font-weight: 560;
+    letter-spacing: -0.035em;
+  }
+  .gw__line {
+    color: rgb(241 238 231 / 0.6);
+  }
+</style>

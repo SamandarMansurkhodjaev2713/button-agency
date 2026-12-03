@@ -1,0 +1,242 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { lp, type Locale } from '~/i18n/locales';
+import { t } from '~/i18n/ui';
+import { slugOf } from '~/lib/content';
+import { pad2 } from '~/lib/text';
+import SecHead from '../SecHead.astro';
+import Btn from '../Btn.astro';
+import Icon from '../Icon.astro';
+
+interface Props {
+  lang: Locale;
+  services: CollectionEntry<'services'>[];
+}
+const { lang, services } = Astro.props;
+const d = t(lang);
+const h = d.home;
+const byslug = new Map(services.map((s) => [slugOf(s), s]));
+---
+
+<section class="gl section" data-section-theme="red" data-theme="red" aria-labelledby="gl-title">
+  <div class="wrap">
+    <SecHead eyebrow={h.goalsEyebrow} title={h.goalsTitle} id="gl-title" size="display">
+      <p class="lead">{h.goalsText}</p>
+    </SecHead>
+
+    <div class="gl__ui" data-goals>
+      <div class="gl__tabs" role="tablist" aria-labelledby="gl-title" aria-orientation="vertical">
+        {
+          h.goals.map((g, i) => (
+            <button
+              type="button"
+              role="tab"
+              id={`goal-tab-${g.id}`}
+              aria-controls={`goal-panel-${g.id}`}
+              aria-selected={i === 0 ? 'true' : 'false'}
+              tabindex={i === 0 ? 0 : -1}
+              class="gl__tab"
+            >
+              <span class="gl__tab-idx num">{pad2(i + 1)}</span>
+              <span class="gl__tab-text">
+                <span class="gl__tab-title">{g.title}</span>
+                <span class="gl__tab-sub">{g.text}</span>
+              </span>
+              <span class="gl__tab-mark" aria-hidden="true" />
+            </button>
+          ))
+        }
+      </div>
+
+      <div class="gl__panels">
+        {
+          h.goals.map((g, i) => (
+            <div class="gl__panel" role="tabpanel" id={`goal-panel-${g.id}`} aria-labelledby={`goal-tab-${g.id}`} hidden={i !== 0} tabindex="0">
+              <p class="label gl__rec">{h.goalsRecommended}</p>
+              <p class="gl__text">{g.recommendation}</p>
+              <ul class="gl__svc" role="list">
+                {g.services.map((slug, k) => {
+                  const s = byslug.get(slug);
+                  return s ? (
+                    <li style={`--k:${k}`}>
+                      <a href={lp(lang, `/services/${slug}/`)}>
+                        <span>{s.data.navTitle}</span>
+                        <Icon name="arrow" />
+                      </a>
+                    </li>
+                  ) : null;
+                })}
+              </ul>
+              <Btn lead={`goal-${g.id}`} data-lead-context={g.title}>
+                {h.goalsCta}
+              </Btn>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .gl__ui {
+    margin-top: clamp(3rem, 6vw, 5rem);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(1.5rem, 4vw, 4rem);
+    align-items: stretch;
+  }
+  .gl__tabs {
+    display: grid;
+    border-top: 1px solid var(--line-strong);
+  }
+  .gl__tab {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.6rem minmax(0, 1fr) auto;
+    gap: 1rem;
+    align-items: center;
+    text-align: left;
+    padding: 1.4rem 0;
+    border-bottom: 1px solid var(--line-strong);
+    color: inherit;
+    cursor: pointer;
+    transition: padding 0.5s var(--ease-out);
+  }
+  .gl__tab-idx {
+    font-size: 0.8rem;
+    opacity: 0.7;
+  }
+  .gl__tab-text {
+    display: grid;
+    gap: 0.25rem;
+  }
+  .gl__tab-title {
+    font-size: clamp(1.4rem, 2.6vw, 2.3rem);
+    font-weight: 560;
+    letter-spacing: -0.035em;
+    line-height: 1.05;
+  }
+  .gl__tab-sub {
+    font-size: 0.92rem;
+    opacity: 0.78;
+  }
+  .gl__tab-mark {
+    width: 1.4rem;
+    height: 1.4rem;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1.5px currentColor;
+    transition:
+      background-color 0.35s,
+      transform 0.5s var(--ease-out);
+  }
+  .gl__tab[aria-selected='true'] {
+    padding-left: 0.8rem;
+  }
+  .gl__tab[aria-selected='true'] .gl__tab-mark {
+    background: currentColor;
+    transform: scale(1.15);
+  }
+  .gl__tab:not([aria-selected='true']) .gl__tab-title {
+    opacity: 0.72;
+  }
+  .gl__tab:hover .gl__tab-title {
+    opacity: 1;
+  }
+  .gl__panels {
+    position: relative;
+    border-radius: var(--radius-lg);
+    background: var(--ink);
+    color: var(--paper);
+    padding: clamp(1.6rem, 3.5vw, 3rem);
+    box-shadow:
+      0 30px 80px -30px rgb(0 0 0 / 0.5),
+      inset 0 1px 0 rgb(255 255 255 / 0.06);
+    min-height: 24rem;
+    display: grid;
+  }
+  .gl__panel {
+    display: grid;
+    gap: 1.6rem;
+    align-content: start;
+  }
+  .gl__panel[hidden] {
+    display: none;
+  }
+  .gl__panel:focus-visible {
+    outline-offset: 1rem;
+  }
+  .gl__rec {
+    color: var(--red);
+  }
+  .gl__text {
+    font-size: clamp(1.3rem, 2.2vw, 1.9rem);
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+    max-width: 26ch;
+  }
+  .gl__svc {
+    display: grid;
+    border-top: 1px solid rgb(241 238 231 / 0.16);
+  }
+  .gl__svc a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-block: 0.95rem;
+    border-bottom: 1px solid rgb(241 238 231 / 0.16);
+    font-weight: 500;
+    transition:
+      color 0.3s,
+      padding 0.4s var(--ease-out);
+  }
+  .gl__svc a :global(svg) {
+    width: 0.95rem;
+    transition: transform 0.4s var(--ease-out);
+  }
+  .gl__svc a:hover {
+    color: var(--red);
+    padding-left: 0.4rem;
+  }
+  .gl__svc a:hover :global(svg) {
+    transform: rotate(45deg);
+  }
+  .gl__panel :global(.btn) {
+    justify-self: start;
+    margin-top: auto;
+  }
+  :global(html.js) .gl__panel.is-swap > * {
+    animation: glIn 0.7s var(--ease-out) both;
+  }
+  :global(html.js) .gl__panel.is-swap > *:nth-child(2) {
+    animation-delay: 0.05s;
+  }
+  :global(html.js) .gl__panel.is-swap > *:nth-child(3) {
+    animation-delay: 0.1s;
+  }
+  :global(html.js) .gl__panel.is-swap > *:nth-child(4) {
+    animation-delay: 0.15s;
+  }
+  @keyframes glIn {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+      filter: blur(4px);
+    }
+  }
+  /* without JS every recommendation is visible as a list */
+  :global(html:not(.js)) .gl__panel[hidden] {
+    display: grid;
+  }
+  :global(html:not(.js)) .gl__panels {
+    gap: 3rem;
+  }
+  @media (max-width: 860px) {
+    .gl__ui {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .gl__panels {
+      min-height: 0;
+    }
+  }
+</style>

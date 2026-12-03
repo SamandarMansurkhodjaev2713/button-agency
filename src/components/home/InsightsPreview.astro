@@ -1,0 +1,55 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { lp, type Locale } from '~/i18n/locales';
+import { t } from '~/i18n/ui';
+import SecHead from '../SecHead.astro';
+import Btn from '../Btn.astro';
+import InsightCard from '../insight/InsightCard.astro';
+
+interface Props {
+  lang: Locale;
+  insights: CollectionEntry<'insights'>[];
+  eyebrow?: string;
+  title?: string[];
+}
+const { lang, insights, eyebrow, title } = Astro.props;
+const d = t(lang);
+const h = d.home;
+---
+
+<section class="ip section" data-section-theme="paper" aria-labelledby="ip-title">
+  <div class="wrap">
+    <SecHead eyebrow={eyebrow ?? h.insightsEyebrow} title={title ?? h.insightsTitle} id="ip-title" size="display">
+      <Btn href={lp(lang, '/insights/')} variant="ghost">{d.cta.all}</Btn>
+    </SecHead>
+    <ul class="ip__grid" role="list" data-reveal="stagger">
+      {
+        insights.slice(0, 3).map((a) => (
+          <li>
+            <InsightCard entry={a} lang={lang} />
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .ip__grid {
+    margin-top: clamp(3rem, 6vw, 5rem);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(1.4rem, 3vw, 2.6rem);
+  }
+  @media (max-width: 960px) {
+    .ip__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 620px) {
+    .ip__grid {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 3rem;
+    }
+  }
+</style>

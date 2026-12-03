@@ -1,0 +1,40 @@
+---
+interface Props {
+  name: 'arrow' | 'arrow-down' | 'telegram' | 'phone' | 'instagram' | 'plus' | 'close' | 'menu' | 'pin' | 'check';
+  class?: string;
+  size?: number;
+}
+const { name, class: cls = '', size } = Astro.props;
+const s = size ? { width: size, height: size } : {};
+---
+
+{name === 'arrow' && (
+  <svg class={`icon ${cls}`} {...s} viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 18 18 6M8 6h10v10" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" /></svg>
+)}
+{name === 'arrow-down' && (
+  <svg class={`icon ${cls}`} {...s} viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4v15m-6-6 6 6 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" /></svg>
+)}
+{name === 'telegram' && (
+  <svg class={`icon ${cls}`} {...s} viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.4 4.1 2.9 11.3c-1.3.5-1.2 1.2-.2 1.5l4.7 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.5l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.1-14.7c.3-1.3-.5-1.9-1.5-1.4ZM8.9 14.1l9-5.7c.4-.3.8-.1.5.2l-7.4 6.7-.3 3.2-1.8-4.4Z" /></svg>
+)}
+{name === 'phone' && (
+  <svg class={`icon ${cls}`} {...s} viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /></svg>
+)}
+{name === 'instagram' && (
+  <svg class={`icon ${cls}`} {...s} viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5" stroke="currentColor" stroke-width="1.6" /><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.6" /><circle cx="17.3" cy="6.7" r="1.1" fill="currentColor" /></svg>
+)}
+{name === 'plus' && (
+  <svg class={`icon ${cls}`} {...s} viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.6" /></svg>
+)}
+{name === 'close' && (
+  <svg class={`icon ${cls}`} {...s} viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.6" /></svg>
+)}
+{name === 'menu' && (
+  <svg class={`icon ${cls}`} {...s} viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9h16M4 15h16" stroke="currentColor" stroke-width="1.6" /></svg>
+)}
+{name === 'pin' && (
+  <svg class={`icon ${cls}`} {...s} viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z" stroke="currentColor" stroke-width="1.6" /><circle cx="12" cy="9" r="2.5" stroke="currentColor" stroke-width="1.6" /></svg>
+)}
+{name === 'check' && (
+  <svg class={`icon ${cls}`} {...s} viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" stroke="currentColor" stroke-width="1.8" /></svg>
+)}

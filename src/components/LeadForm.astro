@@ -1,0 +1,243 @@
+---
+import { lp, type Locale } from '~/i18n/locales';
+import { t } from '~/i18n/ui';
+import { company, leads } from '~/config/site';
+import Icon from './Icon.astro';
+
+interface Props {
+  lang: Locale;
+  id: string;
+  source?: string;
+  compact?: boolean;
+}
+const { lang, id, source = 'site', compact = false } = Astro.props;
+const f = t(lang).form;
+const p = (s: string) => `${id}-${s}`;
+---
+
+<form
+  class:list={['lead', compact && 'lead--compact']}
+  id={id}
+  novalidate
+  data-lead-form
+  data-endpoint={leads.endpoint}
+  data-source={source}
+  data-lang={lang}
+  data-telegram={company.telegram.url}
+  data-i18n={JSON.stringify({ errors: f.errors, sending: f.sending, submit: f.submit, header: f.draftHeader, labels: { name: f.name, phone: f.phone, company: f.company, industry: f.industry, agency: f.agency }, agencyOptions: f.agencyOptions })}
+>
+  <ol class="lead__steps" role="list" aria-hidden="true">
+    <li class="is-active"><span class="num">01</span> {f.stepContact}</li>
+    <li><span class="num">02</span> {f.stepCompany}</li>
+  </ol>
+
+  <fieldset class="lead__step" data-step="1">
+    <legend class="visually-hidden">{f.stepContact}</legend>
+    <div class="field">
+      <label for={p('name')}>{f.name}</label>
+      <input id={p('name')} name="name" autocomplete="given-name" maxlength="120" placeholder={f.namePh} required aria-describedby={p('name-err')} />
+      <span class="field__error" id={p('name-err')} data-error="name"></span>
+    </div>
+    <div class="field">
+      <label for={p('phone')}>{f.phone}</label>
+      <input id={p('phone')} name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="32" placeholder={f.phonePh} required aria-describedby={`${p('phone-hint')} ${p('phone-err')}`} />
+      <span class="field__hint" id={p('phone-hint')}>{f.phoneHint}</span>
+      <span class="field__error" id={p('phone-err')} data-error="phone"></span>
+    </div>
+    <div class="lead__actions">
+      <button type="button" class="btn btn--primary" data-next data-magnetic>
+        <span class="btn__label"><span>{f.next}</span><span aria-hidden="true">{f.next}</span></span>
+        <span class="btn__icon" aria-hidden="true"><Icon name="arrow" /></span>
+      </button>
+    </div>
+  </fieldset>
+
+  <fieldset class="lead__step" data-step="2" hidden>
+    <legend class="visually-hidden">{f.stepCompany}</legend>
+    <div class="lead__row">
+      <div class="field">
+        <label for={p('company')}>{f.company}</label>
+        <input id={p('company')} name="company" autocomplete="organization" maxlength="200" placeholder={f.companyPh} required aria-describedby={p('company-err')} />
+        <span class="field__error" id={p('company-err')} data-error="company"></span>
+      </div>
+      <div class="field">
+        <label for={p('industry')}>{f.industry}</label>
+        <input id={p('industry')} name="industry" maxlength="160" placeholder={f.industryPh} required aria-describedby={p('industry-err')} />
+        <span class="field__error" id={p('industry-err')} data-error="industry"></span>
+      </div>
+    </div>
+    <fieldset class="field" aria-describedby={p('agency-err')}>
+      <legend>{f.agency}</legend>
+      <div class="choice">
+        {
+          Object.entries(f.agencyOptions).map(([value, label]) => (
+            <label>
+              <input type="radio" name="agency_status" value={value} required />
+              <span>{label}</span>
+            </label>
+          ))
+        }
+      </div>
+      <span class="field__error" id={p('agency-err')} data-error="agency_status"></span>
+    </fieldset>
+    <div class="form-trap" aria-hidden="true">
+      <label>Website <input type="text" name="website" tabindex="-1" autocomplete="off" /></label>
+    </div>
+    <label class="consent">
+      <input type="checkbox" name="consent" required aria-describedby={p('consent-err')} />
+      <span>{f.consent} <a href={lp(lang, '/privacy/')} target="_blank">{f.privacy}</a></span>
+    </label>
+    <span class="field__error" id={p('consent-err')} data-error="consent"></span>
+    <div class="lead__actions">
+      <button type="button" class="lead__back" data-back>← {f.back}</button>
+      <button type="submit" class="btn btn--primary" data-submit data-magnetic disabled>
+        <span class="btn__label"><span data-submit-label>{f.submit}</span><span aria-hidden="true">{f.submit}</span></span>
+        <span class="btn__icon" aria-hidden="true"><Icon name="arrow" /></span>
+      </button>
+    </div>
+  </fieldset>
+
+  <p class="lead__error" role="alert" data-form-error hidden></p>
+  <div class="lead__fallback" data-fallback hidden>
+    <a class="btn btn--ghost btn--small" data-fallback-link href={company.telegram.url} target="_blank" rel="noopener">
+      <span class="btn__label"><span>{f.fallbackTelegram}</span><span aria-hidden="true">{f.fallbackTelegram}</span></span>
+      <span class="btn__icon" aria-hidden="true"><Icon name="telegram" /></span>
+    </a>
+  </div>
+  <p class="visually-hidden" role="status" data-form-status></p>
+
+  <noscript>
+    <p class="lead__noscript">
+      {f.direct}: <a href={company.telegram.url}>{company.telegram.handle}</a> · <a href={`tel:${company.tel}`}>{company.phone}</a>
+    </p>
+  </noscript>
+</form>
+
+<section class="lead-success" data-lead-success={id} hidden tabindex="-1" aria-live="polite">
+  <span class="lead-success__mark" aria-hidden="true"><Icon name="check" /></span>
+  <h3 class="h3">{f.successTitle}</h3>
+  <p class="muted">{f.successText}</p>
+  <p><a class="link" href={company.telegram.url} target="_blank" rel="noopener" data-success-telegram>{f.successMore} <Icon name="arrow" /></a></p>
+</section>
+
+<style>
+  .lead {
+    position: relative;
+    display: grid;
+    gap: 1.6rem;
+  }
+  .lead__steps {
+    display: flex;
+    gap: 1.5rem;
+    font-size: 0.88rem;
+    font-weight: 560;
+    color: var(--muted);
+  }
+  .lead__steps li {
+    position: relative;
+    padding-bottom: 0.6rem;
+    transition: color 0.4s;
+  }
+  .lead__steps li::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: var(--line);
+  }
+  .lead__steps li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 2px;
+    width: 100%;
+    background: var(--red);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.6s var(--ease-out);
+    z-index: 1;
+  }
+  .lead__steps li.is-active,
+  .lead__steps li.is-done {
+    color: var(--fg);
+  }
+  .lead__steps li.is-active::before,
+  .lead__steps li.is-done::before {
+    transform: scaleX(1);
+  }
+  .lead__step {
+    border: 0;
+    padding: 0;
+    display: grid;
+    gap: 1.4rem;
+    min-width: 0;
+    animation: fade-up 0.6s var(--ease-out) both;
+  }
+  .lead__row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.4rem;
+  }
+  .lead--compact .lead__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  @media (max-width: 640px) {
+    .lead__row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  fieldset.field {
+    border: 0;
+    padding: 0;
+    min-width: 0;
+  }
+  fieldset.field legend {
+    margin-bottom: 0.7rem;
+  }
+  .lead__actions {
+    display: flex;
+    align-items: center;
+    gap: 1.2rem;
+    flex-wrap: wrap;
+    padding-top: 0.4rem;
+  }
+  .lead__back {
+    font-size: 0.92rem;
+    color: var(--muted);
+    padding: 0.5rem 0;
+  }
+  .lead__back:hover {
+    color: var(--fg);
+  }
+  .lead__error {
+    font-size: 0.92rem;
+    color: var(--accent-text);
+    font-weight: 520;
+  }
+  .lead :global(.btn[disabled]) {
+    opacity: 0.55;
+    cursor: progress;
+  }
+  .lead-success {
+    display: grid;
+    gap: 1rem;
+    justify-items: start;
+    padding: 1rem 0;
+    animation: fade-up 0.7s var(--ease-out) both;
+  }
+  .lead-success__mark {
+    width: 3.4rem;
+    height: 3.4rem;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--red-ui);
+    color: var(--white);
+  }
+  .lead-success__mark :global(svg) {
+    width: 1.5rem;
+  }
+</style>

@@ -1,0 +1,39 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import type { Locale } from '~/i18n/locales';
+import CaseCard from './case/CaseCard.astro';
+
+interface Props {
+  lang: Locale;
+  cases: CollectionEntry<'cases'>[];
+  id?: string;
+  headingLevel?: 'h2' | 'h3';
+}
+const { lang, cases, id, headingLevel = 'h3' } = Astro.props;
+---
+
+<ul class="cg" id={id} role="list" data-reveal="stagger">
+  {
+    cases.map((c, i) => (
+      <li data-tags={`${c.data.industry} ${c.data.services.join(' ')}`}>
+        <CaseCard entry={c} lang={lang} index={i} headingLevel={headingLevel} layout="wide" />
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .cg {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(2.5rem, 5vw, 4.5rem) clamp(1.5rem, 3vw, 3rem);
+  }
+  .cg > li[hidden] {
+    display: none;
+  }
+  @media (max-width: 760px) {
+    .cg {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

@@ -1,0 +1,162 @@
+---
+/**
+ * Generative typographic covers for articles — no stock photos. Each `cover` value is a small
+ * visual metaphor drawn in SVG so it stays sharp, tiny and theme-aware.
+ */
+interface Props {
+  cover: 'grid' | 'orbit' | 'stack' | 'wave';
+  label?: string;
+  vt?: string;
+  size?: 'card' | 'hero';
+}
+const { cover, label, vt, size = 'card' } = Astro.props;
+const grid = Array.from({ length: 7 * 5 }, (_, i) => ({ x: (i % 7) * 50 + 50, y: Math.floor(i / 7) * 50 + 50, i }));
+const waves = Array.from({ length: 9 }, (_, i) => i);
+---
+
+<div class:list={['cover', `cover--${cover}`, `cover--${size}`]} aria-hidden="true" style={vt ? `view-transition-name:${vt}` : undefined}>
+  <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
+    {
+      cover === 'grid' && (
+        <g>
+          {grid.map((d) => (
+            <circle cx={d.x} cy={d.y} r={d.i === 23 ? 15 : 3.2} class={d.i === 23 ? 'hot' : 'dot'} style={`--i:${d.i}`} />
+          ))}
+          <circle cx="150" cy="50" r="15" fill="none" class="ring" />
+        </g>
+      )
+    }
+    {
+      cover === 'orbit' && (
+        <g fill="none">
+          {[40, 80, 120, 160].map((r) => (
+            <circle cx="200" cy="150" r={r} class="line" />
+          ))}
+          <g class="spin">
+            <circle cx="320" cy="150" r="12" class="hot" />
+          </g>
+        </g>
+      )
+    }
+    {
+      cover === 'stack' && (
+        <g>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <rect x={70 + i * 8} y={60 + i * 38} width={260 - i * 16} height="26" rx="13" class={i === 4 ? 'hot' : 'bar'} style={`--i:${i}`} />
+          ))}
+        </g>
+      )
+    }
+    {
+      cover === 'wave' && (
+        <g fill="none">
+          {waves.map((i) => (
+            <path
+              d={`M-20 ${80 + i * 18} C 80 ${40 + i * 18}, 160 ${140 + i * 18}, 220 ${90 + i * 18} S 360 ${50 + i * 18}, 420 ${100 + i * 18}`}
+              class={i === 4 ? 'hotline' : 'line'}
+              style={`--i:${i}`}
+            />
+          ))}
+        </g>
+      )
+    }
+  </svg>
+  {label && <span class="cover__label">{label}</span>}
+</div>
+
+<style>
+  .cover {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background: var(--ink);
+    color: var(--paper);
+    isolation: isolate;
+  }
+  .cover--hero {
+    aspect-ratio: 16 / 9;
+  }
+  .cover svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .cover__label {
+    position: absolute;
+    left: 1.2rem;
+    bottom: 1.1rem;
+    font-size: 0.82rem;
+    opacity: 0.8;
+  }
+  .dot {
+    fill: rgb(241 238 231 / 0.32);
+  }
+  .bar {
+    fill: rgb(241 238 231 / 0.1);
+    stroke: rgb(241 238 231 / 0.3);
+  }
+  .line {
+    stroke: rgb(241 238 231 / 0.3);
+    stroke-width: 1;
+  }
+  .hot {
+    fill: var(--red);
+  }
+  .hotline {
+    stroke: var(--red);
+    stroke-width: 2.5;
+  }
+  .ring {
+    stroke: var(--red);
+    stroke-width: 1;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .spin {
+    transform-origin: 200px 150px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html:not(.motion-off)) .cover--orbit .spin {
+      animation: orbit 14s linear infinite;
+    }
+    :global(html:not(.motion-off)) .cover--grid .ring {
+      animation: ping 2.6s var(--ease-out) infinite;
+    }
+    :global(html:not(.motion-off)) .cover--wave .line,
+    :global(html:not(.motion-off)) .cover--wave .hotline {
+      animation: drift 7s ease-in-out infinite alternate;
+      animation-delay: calc(var(--i) * -0.4s);
+    }
+    :global(html:not(.motion-off)) .cover--stack .bar,
+    :global(html:not(.motion-off)) .cover--stack .hot {
+      transition: transform 0.8s var(--ease-out);
+      transition-delay: calc(var(--i) * 0.05s);
+    }
+    :global(a:hover) .cover--stack .bar,
+    :global(a:hover) .cover--stack .hot {
+      transform: translateX(calc((var(--i) - 2) * 6px));
+    }
+  }
+  @keyframes orbit {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes ping {
+    0% {
+      transform: scale(1);
+      opacity: 1;
+    }
+    100% {
+      transform: scale(3.2);
+      opacity: 0;
+    }
+  }
+  @keyframes drift {
+    to {
+      transform: translateY(14px);
+    }
+  }
+</style>

@@ -1,0 +1,297 @@
+---
+import Base from '~/layouts/Base.astro';
+import PageHero from '~/components/PageHero.astro';
+import Facts from '~/components/Facts.astro';
+import SecHead from '~/components/SecHead.astro';
+import CaseGrid from '~/components/CaseGrid.astro';
+import FaqSection from '~/components/FaqSection.astro';
+import CtaBand from '~/components/CtaBand.astro';
+import Icon from '~/components/Icon.astro';
+import { locales, lp, type Locale } from '~/i18n/locales';
+import { t } from '~/i18n/ui';
+import { completeSlugs, getCases, getEntry, getIndustries, getServices, gitLastModified, pickBySlugs, renderMarkdown, slugOf } from '~/lib/content';
+import { breadcrumbs, faqPage, graph, organization, service, webPage, website } from '~/lib/schema';
+import { pad2 } from '~/lib/text';
+import { pageUrl, trail } from '~/lib/page';
+
+export async function getStaticPaths() {
+  const slugs = await completeSlugs('services');
+  return locales.flatMap((lang) => slugs.map((slug) => ({ params: { lang, slug } })));
+}
+
+const lang = Astro.params.lang as Locale;
+const slug = Astro.params.slug!;
+const d = t(lang);
+const L = d.service;
+const site = Astro.site!;
+const entry = (await getEntry('services', lang, slug))!;
+const s = entry.data;
+const [allServices, allCases, allIndustries] = await Promise.all([getServices(lang), getCases(lang), getIndustries(lang)]);
+const cases = pickBySlugs(allCases, s.relatedCases);
+const related = pickBySlugs(allServices, s.relatedServices);
+const industries = pickBySlugs(allIndustries, s.relatedIndustries);
+const body = renderMarkdown(entry.body ?? '', lang);
+const modified = gitLastModified(entry.filePath);
+
+const path = `/services/${slug}/`;
+const url = pageUrl(lang, path, site);
+const crumbs = trail(lang, [
+  { name: d.nav.services, path: '/services/' },
+  { name: s.navTitle, path },
+]);
+const jsonld = graph(
+  organization(lang, site),
+  website(site),
+  webPage({ site, lang, url, name: s.title, description: s.description, breadcrumbId: `${url}#breadcrumb`, dateModified: modified, mainEntity: `${url}#service` }),
+  breadcrumbs(url, crumbs, site),
+  service({ site, lang, url, name: s.h1, serviceType: s.serviceType, description: s.lead, includes: s.includes.map((i) => i.title) }),
+  faqPage(url, s.faq, lang),
+);
+---
+
+<Base lang={lang} title={s.title} description={s.description} path={path} jsonld={jsonld} modified={modified} current="services">
+  <PageHero lang={lang} crumbs={crumbs} kicker={s.kicker} h1={s.h1} lead={s.lead} cta={d.cta.service} ctaContext={s.navTitle} source={`service-${slug}`}>
+    <Facts slot="aside" title={L.facts} items={s.facts} />
+  </PageHero>
+
+  <section class="sv-inc section" data-section-theme="ink" data-theme="ink" aria-labelledby="inc-title">
+    <div class="wrap">
+      <SecHead title={L.includes} id="inc-title" size="h1" />
+      <ol class="sv-inc__grid" role="list" data-reveal="stagger">
+        {
+          s.includes.map((x, i) => (
+            <li>
+              <span class="num sv-inc__n">{pad2(i + 1)}</span>
+              <h3 class="sv-inc__t">{x.title}</h3>
+              <p class="sv-inc__p">{x.text}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section class="sv-fit section" data-section-theme="paper" aria-label={`${L.fit} · ${L.results}`}>
+    <div class="wrap sv-fit__grid">
+      <div>
+        <h2 class="h2 sv-fit__h" data-reveal="up">{L.fit}</h2>
+        <ul class="ticks" role="list" data-reveal="stagger">
+          {s.fit.map((x) => <li>{x}</li>)}
+        </ul>
+      </div>
+      <div>
+        <h2 class="h2 sv-fit__h" data-reveal="up">{L.results}</h2>
+        <ul class="ticks ticks--red" role="list" data-reveal="stagger">
+          {s.results.map((x) => <li>{x}</li>)}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="sv-proc section" data-section-theme="paper" aria-labelledby="proc-title">
+    <div class="wrap">
+      <SecHead title={L.process} id="proc-title" size="h1" />
+      <ol class="steps" role="list" data-reveal="stagger">
+        {
+          s.process.map((p, i) => (
+            <li>
+              <span class="num steps__n">{pad2(i + 1)}</span>
+              <h3 class="steps__t">{p.title}</h3>
+              <p class="steps__p">{p.text}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  {
+    body.html && (
+      <section class="sv-body section" data-section-theme="paper" aria-label={L.more}>
+        <div class="wrap sv-body__grid">
+          <p class="label sv-body__label">{L.more}</p>
+          <div class="prose" set:html={body.html} />
+        </div>
+      </section>
+    )
+  }
+
+  {
+    cases.length > 0 && (
+      <section class="section" data-section-theme="paper" aria-labelledby="cases-title">
+        <div class="wrap">
+          <SecHead title={L.cases} id="cases-title" size="h1" />
+          <CaseGrid lang={lang} cases={cases} />
+        </div>
+      </section>
+    )
+  }
+
+  <section class="sv-coop section" data-section-theme="ink" data-theme="ink" aria-labelledby="coop-title">
+    <div class="wrap">
+      <SecHead title={L.cooperation} id="coop-title" size="h1" />
+      <ul class="sv-coop__grid" role="list" data-reveal="stagger">
+        {
+          s.cooperation.map((c) => (
+            <li>
+              <h3 class="sv-coop__t">{c.title}</h3>
+              <p class="sv-coop__p">{c.text}</p>
+            </li>
+          ))
+        }
+      </ul>
+      {
+        industries.length > 0 && (
+          <div class="sv-ind">
+            <p class="label sv-ind__l">{L.industries}</p>
+            <ul class="chips" role="list">
+              {industries.map((ind) => (
+                <li>
+                  <a class="chip chip--link" href={lp(lang, `/industries/${slugOf(ind)}/`)}>
+                    {ind.data.navTitle}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      }
+    </div>
+  </section>
+
+  <FaqSection eyebrow={s.navTitle} title={L.faq} items={s.faq} />
+
+  {
+    related.length > 0 && (
+      <section class="rel" data-section-theme="paper" aria-labelledby="rel-title">
+        <div class="wrap">
+          <h2 class="label rel__h" id="rel-title">
+            {L.related}
+          </h2>
+          <ul class="rel__list" role="list">
+            {related.map((r) => (
+              <li>
+                <a href={lp(lang, `/services/${slugOf(r)}/`)}>
+                  <span class="rel__t">{r.data.navTitle}</span>
+                  <span class="rel__s">{r.data.summary}</span>
+                  <Icon name="arrow" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    )
+  }
+
+  <CtaBand lang={lang} source={`service-${slug}`} />
+</Base>
+
+<style>
+  .sv-inc__grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+  .sv-inc__grid > li {
+    background: var(--bg);
+    padding: clamp(1.4rem, 2.6vw, 2.2rem);
+    display: grid;
+    gap: 0.8rem;
+    align-content: start;
+  }
+  /* no empty cells in the hairline grid: the last item takes the rest of its row */
+  .sv-inc__grid > li:last-child:nth-child(3n + 1) {
+    grid-column: span 3;
+  }
+  .sv-inc__grid > li:last-child:nth-child(3n + 2) {
+    grid-column: span 2;
+  }
+  .sv-inc__n {
+    color: var(--red);
+    font-size: 0.85rem;
+  }
+  .sv-inc__t {
+    font-size: clamp(1.2rem, 1.7vw, 1.5rem);
+    font-weight: 560;
+    letter-spacing: -0.025em;
+    line-height: 1.12;
+  }
+  .sv-inc__p {
+    color: var(--muted);
+    font-size: 0.97rem;
+  }
+  .sv-fit__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(2.5rem, 6vw, 6rem);
+  }
+  .sv-fit__h {
+    font-size: var(--fs-h2);
+    margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
+  }
+  .sv-body__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr);
+    gap: 2rem;
+  }
+  .sv-body__label {
+    color: var(--muted);
+    padding-top: 0.5rem;
+  }
+  .sv-coop__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: clamp(1.25rem, 2.5vw, 2.5rem);
+  }
+  .sv-coop__grid li {
+    padding-top: 1.4rem;
+    border-top: 1px solid var(--line-strong);
+    display: grid;
+    gap: 0.7rem;
+    align-content: start;
+  }
+  .sv-coop__t {
+    font-size: clamp(1.2rem, 1.7vw, 1.45rem);
+    font-weight: 560;
+    letter-spacing: -0.025em;
+  }
+  .sv-coop__p {
+    color: var(--muted);
+  }
+  .sv-ind {
+    margin-top: clamp(3rem, 6vw, 5rem);
+    display: grid;
+    gap: 1rem;
+  }
+  .sv-ind__l {
+    color: var(--muted);
+  }
+  @media (max-width: 960px) {
+    .sv-inc__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .sv-inc__grid > li:last-child:nth-child(n) {
+      grid-column: auto;
+    }
+    .sv-inc__grid > li:last-child:nth-child(2n + 1) {
+      grid-column: span 2;
+    }
+    .sv-body__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 640px) {
+    .sv-inc__grid,
+    .sv-fit__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .sv-inc__grid > li:last-child:nth-child(n) {
+      grid-column: auto;
+    }
+  }
+</style>

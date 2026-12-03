@@ -1,0 +1,244 @@
+---
+import Base from '~/layouts/Base.astro';
+import PageHero from '~/components/PageHero.astro';
+import SecHead from '~/components/SecHead.astro';
+import CaseGrid from '~/components/CaseGrid.astro';
+import FaqSection from '~/components/FaqSection.astro';
+import CtaBand from '~/components/CtaBand.astro';
+import Icon from '~/components/Icon.astro';
+import { locales, lp, url as assetUrl, type Locale } from '~/i18n/locales';
+import { t } from '~/i18n/ui';
+import { completeSlugs, getCases, getEntry, getServices, gitLastModified, pickBySlugs, renderMarkdown, slugOf } from '~/lib/content';
+import { breadcrumbs, faqPage, graph, itemList, organization, webPage, website } from '~/lib/schema';
+import { clientByFile } from '~/config/clients';
+import { pad2 } from '~/lib/text';
+import { pageUrl, trail } from '~/lib/page';
+
+export async function getStaticPaths() {
+  const slugs = await completeSlugs('industries');
+  return locales.flatMap((lang) => slugs.map((slug) => ({ params: { lang, slug } })));
+}
+
+const lang = Astro.params.lang as Locale;
+const slug = Astro.params.slug!;
+const d = t(lang);
+const L = d.industry;
+const site = Astro.site!;
+const entry = (await getEntry('industries', lang, slug))!;
+const s = entry.data;
+const [allServices, allCases] = await Promise.all([getServices(lang), getCases(lang)]);
+const services = pickBySlugs(allServices, s.services);
+const cases = pickBySlugs(allCases, s.relatedCases);
+const logos = s.logos.map(clientByFile).filter((c): c is NonNullable<typeof c> => Boolean(c));
+const body = renderMarkdown(entry.body ?? '', lang);
+const modified = gitLastModified(entry.filePath);
+
+const path = `/industries/${slug}/`;
+const url = pageUrl(lang, path, site);
+const crumbs = trail(lang, [
+  { name: d.nav.industries, path: '/industries/' },
+  { name: s.navTitle, path },
+]);
+const jsonld = graph(
+  organization(lang, site),
+  website(site),
+  webPage({ site, lang, url, name: s.title, description: s.description, breadcrumbId: `${url}#breadcrumb`, dateModified: modified }),
+  breadcrumbs(url, crumbs, site),
+  { ...itemList(url, services.map((x) => ({ name: x.data.navTitle, url: pageUrl(lang, `/services/${slugOf(x)}/`, site) }))), name: L.services },
+  faqPage(url, s.faq, lang),
+);
+---
+
+<Base lang={lang} title={s.title} description={s.description} path={path} jsonld={jsonld} modified={modified} current="industries">
+  <PageHero lang={lang} crumbs={crumbs} kicker={s.kicker} h1={s.h1} lead={s.lead} cta={d.cta.industry} ctaContext={s.navTitle} source={`industry-${slug}`} size="l" />
+
+  <section class="in-ch section" data-section-theme="ink" data-theme="ink" aria-labelledby="ch-title">
+    <div class="wrap">
+      <SecHead title={L.challenges} id="ch-title" size="h1" />
+      <ol class="in-ch__grid" role="list" data-reveal="stagger">
+        {
+          s.challenges.map((c, i) => (
+            <li>
+              <span class="num in-ch__n">{pad2(i + 1)}</span>
+              <h3 class="in-ch__t">{c.title}</h3>
+              <p class="in-ch__p">{c.text}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section class="section" data-section-theme="paper" aria-labelledby="ap-title">
+    <div class="wrap">
+      <SecHead title={L.approach} id="ap-title" size="h1" />
+      <ol class="steps" role="list" data-reveal="stagger">
+        {
+          s.approach.map((p, i) => (
+            <li>
+              <span class="num steps__n">{pad2(i + 1)}</span>
+              <h3 class="steps__t">{p.title}</h3>
+              <p class="steps__p">{p.text}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section class="in-svc section" data-section-theme="paper" aria-labelledby="svc-title">
+    <div class="wrap in-svc__grid">
+      <div>
+        <h2 class="h2 in-svc__h" id="svc-title" data-reveal="up">{L.services}</h2>
+        <ul class="rel__list in-svc__list" role="list">
+          {
+            services.map((x) => (
+              <li>
+                <a href={lp(lang, `/services/${slugOf(x)}/`)}>
+                  <span class="rel__t">{x.data.navTitle}</span>
+                  <span class="rel__s">{x.data.summary}</span>
+                  <Icon name="arrow" />
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <div>
+        <h2 class="h2 in-svc__h" data-reveal="up">{L.kpis}</h2>
+        <ul class="ticks ticks--red" role="list" data-reveal="stagger">
+          {s.kpis.map((k) => <li>{k}</li>)}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  {
+    body.html && (
+      <section class="section in-body" data-section-theme="paper" aria-label={s.navTitle}>
+        <div class="wrap in-body__grid">
+          <div class="prose" set:html={body.html} />
+        </div>
+      </section>
+    )
+  }
+
+  {
+    (cases.length > 0 || logos.length > 0) && (
+      <section class="section" data-section-theme="paper" aria-labelledby="cs-title">
+        <div class="wrap">
+          {cases.length > 0 ? (
+            <>
+              <SecHead title={L.cases} id="cs-title" size="h1" />
+              <CaseGrid lang={lang} cases={cases} />
+            </>
+          ) : (
+            <p class="lead in-nocase" id="cs-title">
+              {L.noCase}
+            </p>
+          )}
+          {logos.length > 0 && (
+            <div class="in-logos">
+              <p class="label in-logos__l">{L.logos}</p>
+              <ul class="in-logos__list" role="list">
+                {logos.map((c) => (
+                  <li>
+                    <img src={assetUrl(`/assets/logos/${c.file}.webp`)} alt={c.name} width="400" height="250" loading="lazy" decoding="async" />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      </section>
+    )
+  }
+
+  <FaqSection eyebrow={s.navTitle} title={L.faq} items={s.faq} />
+  <CtaBand lang={lang} source={`industry-${slug}`} />
+</Base>
+
+<style>
+  .in-ch__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: clamp(1.25rem, 2.5vw, 2.5rem);
+  }
+  .in-ch__grid li {
+    display: grid;
+    gap: 0.8rem;
+    align-content: start;
+    padding: clamp(1.3rem, 2.4vw, 2rem);
+    border-radius: var(--radius-lg);
+    background: rgb(241 238 231 / 0.05);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .in-ch__n {
+    color: var(--red);
+    font-size: 0.85rem;
+  }
+  .in-ch__t {
+    font-size: clamp(1.2rem, 1.7vw, 1.5rem);
+    font-weight: 560;
+    letter-spacing: -0.025em;
+    line-height: 1.12;
+  }
+  .in-ch__p {
+    color: var(--muted);
+  }
+  .in-svc__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: clamp(2.5rem, 6vw, 6rem);
+  }
+  .in-svc__h {
+    font-size: var(--fs-h2);
+    margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
+  }
+  .in-svc__list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .in-svc__list a {
+    min-height: 0;
+  }
+  .in-body__grid {
+    display: grid;
+    justify-content: center;
+  }
+  .in-nocase {
+    max-width: 40ch;
+  }
+  .in-logos {
+    margin-top: clamp(2.5rem, 5vw, 4rem);
+    display: grid;
+    gap: 1rem;
+  }
+  .in-logos__l {
+    color: var(--muted);
+  }
+  .in-logos__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+  .in-logos__list li {
+    width: clamp(8rem, 12vw, 11rem);
+    aspect-ratio: 400 / 250;
+    border-radius: 1rem;
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--line);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+  }
+  .in-logos__list img {
+    width: 92%;
+    height: auto;
+    mix-blend-mode: multiply;
+  }
+  @media (max-width: 860px) {
+    .in-svc__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

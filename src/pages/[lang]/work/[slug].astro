@@ -1,0 +1,379 @@
+---
+import Base from '~/layouts/Base.astro';
+import Breadcrumbs from '~/components/Breadcrumbs.astro';
+import CaseArt from '~/components/case/CaseArt.astro';
+import CaseCard from '~/components/case/CaseCard.astro';
+import CtaBand from '~/components/CtaBand.astro';
+import Btn from '~/components/Btn.astro';
+import Icon from '~/components/Icon.astro';
+import { locales, lp, url as assetUrl, type Locale } from '~/i18n/locales';
+import { t } from '~/i18n/ui';
+import { completeSlugs, getCases, getEntry, getIndustries, getServices, gitLastModified, pickBySlugs, renderMarkdown, slugOf } from '~/lib/content';
+import { article, breadcrumbs, graph, organization, videoObject, webPage, website } from '~/lib/schema';
+import { splitWords } from '~/lib/text';
+import { iso, pageUrl, trail } from '~/lib/page';
+
+export async function getStaticPaths() {
+  const slugs = await completeSlugs('cases');
+  return locales.flatMap((lang) => slugs.map((slug) => ({ params: { lang, slug } })));
+}
+
+const lang = Astro.params.lang as Locale;
+const slug = Astro.params.slug!;
+const d = t(lang);
+const L = d.caseStudy;
+const site = Astro.site!;
+const entry = (await getEntry('cases', lang, slug))!;
+const c = entry.data;
+const [allCases, allServices, allIndustries] = await Promise.all([getCases(lang), getServices(lang), getIndustries(lang)]);
+const services = pickBySlugs(allServices, c.services);
+const industry = allIndustries.find((i) => slugOf(i) === c.industry);
+const idx = allCases.findIndex((x) => slugOf(x) === slug);
+const next = allCases[(idx + 1) % allCases.length];
+const body = renderMarkdown(entry.body ?? '', lang);
+const modified = gitLastModified(entry.filePath) ?? iso(c.updated);
+const h1 = splitWords(c.h1);
+
+const path = `/work/${slug}/`;
+const url = pageUrl(lang, path, site);
+const crumbs = trail(lang, [
+  { name: d.nav.work, path: '/work/' },
+  { name: c.client, path },
+]);
+const image = new URL(assetUrl(c.image ?? c.gallery[0]?.src ?? '/og.png'), site).href;
+const jsonld = graph(
+  organization(lang, site),
+  website(site),
+  webPage({ site, lang, url, name: c.title, description: c.description, breadcrumbId: `${url}#breadcrumb`, datePublished: iso(c.published), dateModified: modified, mainEntity: `${url}#article` }),
+  breadcrumbs(url, crumbs, site),
+  article({
+    site,
+    lang,
+    url,
+    headline: c.h1,
+    description: c.description,
+    image,
+    datePublished: iso(c.published)!,
+    dateModified: modified,
+    section: c.category,
+    keywords: c.keywords,
+    words: body.words,
+    authorName: 'BUTTON',
+    about: [{ '@type': 'Organization', name: c.client }],
+  }),
+  c.video ? videoObject(c.video, site) : null,
+);
+---
+
+<Base lang={lang} title={c.title} description={c.description} path={path} jsonld={jsonld} ogType="article" published={iso(c.published)} modified={modified} current="work" theme="ink">
+  <section class="cs-hero" data-section-theme="ink" data-theme="ink" aria-labelledby="page-title">
+    <div class="wrap cs-hero__grid">
+      <div class="cs-hero__crumbs intro-fade"><Breadcrumbs items={crumbs} label={d.breadcrumbHome} /></div>
+      <div class="cs-hero__text">
+        <p class="eyebrow intro-up" style="--d:.1s">{c.category}</p>
+        <h1 class="cs-hero__title intro" id="page-title" set:html={h1.html} />
+        <p class="cs-hero__sum intro-up" style="--d:.45s">{c.summary}</p>
+      </div>
+      <div class="cs-hero__art intro-fade" style="--d:.2s">
+        <CaseArt art={c.art} client={c.client} metric={c.metric} image={c.image} variant="hero" vt={`case-${slug}`} />
+      </div>
+      <dl class="cs-meta intro-up" style="--d:.6s">
+        <div><dt>{L.client}</dt><dd>{c.client}</dd></div>
+        {
+          industry && (
+            <div>
+              <dt>{L.industry}</dt>
+              <dd><a class="link" href={lp(lang, `/industries/${c.industry}/`)}>{industry.data.navTitle}</a></dd>
+            </div>
+          )
+        }
+        <div>
+          <dt>{L.services}</dt>
+          <dd>
+            <ul class="cs-meta__list" role="list">
+              {services.map((s) => (
+                <li>
+                  <a class="link" href={lp(lang, `/services/${slugOf(s)}/`)}>{s.data.navTitle}</a>
+                </li>
+              ))}
+            </ul>
+          </dd>
+        </div>
+        {c.year && <div><dt>{L.year}</dt><dd>{c.year}</dd></div>}
+      </dl>
+    </div>
+  </section>
+
+  <section class="cs-stats" data-section-theme="red" data-theme="red" aria-label={L.results}>
+    <div class="wrap">
+      <ul class="cs-stats__list" role="list" data-reveal="stagger">
+        {
+          c.stats.map((s) => (
+            <li>
+              <span class="cs-stats__v num">{s.value}</span>
+              <span class="cs-stats__l">{s.label}</span>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="cs-stats__note">{L.disclaimer}</p>
+    </div>
+  </section>
+
+  <section class="cs-story section" data-section-theme="paper" aria-label={`${L.task} · ${L.approach} · ${L.result}`}>
+    <div class="wrap">
+      <div class="cs-tar" data-reveal="stagger">
+        <div><h2 class="label cs-tar__h">{L.task}</h2><p>{c.task}</p></div>
+        <div><h2 class="label cs-tar__h">{L.approach}</h2><p>{c.approach}</p></div>
+        <div><h2 class="label cs-tar__h">{L.result}</h2><p>{c.result}</p></div>
+      </div>
+
+      {
+        body.html && (
+          <div class="cs-body">
+            <div class="prose" set:html={body.html} />
+          </div>
+        )
+      }
+
+      {
+        c.gallery.length > 0 && (
+          <div class="cs-gal">
+            <h2 class="label cs-tar__h">{L.gallery}</h2>
+            <ul class="cs-gal__list" role="list">
+              {c.gallery.map((g) => (
+                <li data-reveal="clip">
+                  <img src={assetUrl(g.src)} alt={g.alt} width={g.w} height={g.h} loading="lazy" decoding="async" />
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      }
+
+      {
+        c.video && (
+          <div class="cs-video">
+            <video controls preload="none" poster={assetUrl(c.video.poster)} playsinline>
+              <source src={assetUrl(c.video.src)} type="video/mp4" />
+            </video>
+          </div>
+        )
+      }
+
+      <p class="cs-source">
+        {L.source}:{' '}
+        <a class="link" href={c.source.url} target="_blank" rel="noopener">
+          {c.source.label}
+        </a>
+      </p>
+      <div class="cs-cta">
+        <Btn lead={`case-${slug}`} data-lead-context={c.client}>{d.cta.similar}</Btn>
+      </div>
+    </div>
+  </section>
+
+  <section class="cs-next" data-section-theme="paper" aria-labelledby="next-title">
+    <div class="wrap cs-next__grid">
+      <div>
+        <p class="label muted" id="next-title">{L.next}</p>
+        <a class="cs-next__link" href={lp(lang, `/work/${slugOf(next)}/`)}>
+          {next.data.client}
+          <Icon name="arrow" />
+        </a>
+      </div>
+      <div class="cs-next__card">
+        <CaseCard entry={next} lang={lang} index={(idx + 1) % allCases.length} layout="wide" />
+      </div>
+    </div>
+  </section>
+
+  <CtaBand lang={lang} source={`case-${slug}`} />
+</Base>
+
+<style>
+  .cs-hero {
+    padding-top: calc(var(--header-h) + clamp(2rem, 6vh, 4rem));
+    padding-bottom: clamp(3rem, 7vw, 6rem);
+  }
+  .cs-hero__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(1.75rem, 4vw, 3.5rem);
+    align-items: end;
+  }
+  .cs-hero__crumbs {
+    grid-column: 1 / -1;
+  }
+  .cs-hero__text {
+    display: grid;
+    gap: 1.4rem;
+  }
+  .cs-hero__title {
+    font-size: clamp(2.2rem, 4.6vw, 4.6rem);
+    font-weight: 600;
+    letter-spacing: -0.045em;
+    line-height: 1;
+    text-wrap: balance;
+  }
+  .cs-hero__sum {
+    font-size: clamp(1.05rem, 1.3vw, 1.25rem);
+    color: var(--muted);
+    max-width: 46ch;
+  }
+  .cs-hero__art {
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+  }
+  .cs-meta {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: 1rem 2rem;
+    padding-top: 1.4rem;
+    border-top: 1px solid var(--line);
+  }
+  .cs-meta dt {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-bottom: 0.3rem;
+  }
+  .cs-meta dd {
+    font-weight: 500;
+  }
+  .cs-meta__list,
+  .cs-meta__list li {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .cs-meta__list li:not(:last-child)::after {
+    content: ',\00a0';
+  }
+  .cs-stats {
+    padding-block: clamp(3rem, 7vw, 6rem);
+  }
+  .cs-stats__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    gap: 2rem;
+  }
+  .cs-stats__list li {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .cs-stats__v {
+    font-size: clamp(3rem, 7vw, 6.5rem);
+    font-weight: 600;
+    letter-spacing: -0.055em;
+    line-height: 0.9;
+  }
+  .cs-stats__l {
+    font-size: 1rem;
+  }
+  .cs-stats__note {
+    margin-top: 2.5rem;
+    font-size: 0.85rem;
+    max-width: 70ch;
+    opacity: 0.85;
+  }
+  .cs-tar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(1.5rem, 3vw, 3rem);
+  }
+  .cs-tar > div {
+    display: grid;
+    gap: 0.9rem;
+    align-content: start;
+    padding-top: 1.4rem;
+    border-top: 2px solid var(--fg);
+    font-size: clamp(1.02rem, 1.2vw, 1.15rem);
+    line-height: 1.5;
+  }
+  .cs-tar__h {
+    color: var(--accent-text);
+  }
+  .cs-body {
+    margin-top: clamp(3rem, 7vw, 6rem);
+    display: grid;
+    justify-content: center;
+  }
+  .cs-gal {
+    margin-top: clamp(3rem, 7vw, 6rem);
+    display: grid;
+    gap: 1.2rem;
+  }
+  .cs-gal__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 1rem;
+  }
+  .cs-gal__list li {
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--surface);
+  }
+  .cs-gal__list img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .cs-video {
+    margin-top: 2rem;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+  .cs-video video {
+    width: 100%;
+    display: block;
+  }
+  .cs-source,
+  .cs-cta {
+    max-width: 44rem;
+    margin-inline: auto;
+  }
+  .cs-source {
+    margin-top: clamp(2.5rem, 5vw, 4rem);
+    font-size: 0.92rem;
+    color: var(--muted);
+  }
+  .cs-cta {
+    margin-top: 1.5rem;
+  }
+  .cs-next {
+    padding-block: clamp(3rem, 7vw, 6rem);
+    border-top: 1px solid var(--line);
+  }
+  .cs-next__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(2rem, 5vw, 5rem);
+    align-items: center;
+  }
+  .cs-next__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    margin-top: 0.6rem;
+    font-size: clamp(2.2rem, 5vw, 4.6rem);
+    font-weight: 600;
+    letter-spacing: -0.045em;
+    line-height: 1;
+  }
+  .cs-next__link :global(svg) {
+    width: 0.5em;
+    color: var(--red-ui);
+    transition: transform 0.5s var(--ease-out);
+  }
+  .cs-next__link:hover :global(svg) {
+    transform: rotate(45deg);
+  }
+  @media (max-width: 900px) {
+    .cs-hero__grid,
+    .cs-next__grid,
+    .cs-tar {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

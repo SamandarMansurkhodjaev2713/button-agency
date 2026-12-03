@@ -1,0 +1,115 @@
+---
+/**
+ * Opening block for every inner template: breadcrumbs, kicker, H1, answer-first lead,
+ * a primary action and an optional aside (key facts). Text-only, so it is the LCP element.
+ */
+import type { Crumb } from '~/lib/schema';
+import type { Locale } from '~/i18n/locales';
+import { t } from '~/i18n/ui';
+import { splitWords } from '~/lib/text';
+import Breadcrumbs from './Breadcrumbs.astro';
+import Btn from './Btn.astro';
+
+interface Props {
+  lang: Locale;
+  crumbs: Crumb[];
+  kicker?: string;
+  h1: string;
+  lead?: string;
+  cta?: string | false;
+  ctaContext?: string;
+  source?: string;
+  theme?: 'paper' | 'ink';
+  size?: 'xl' | 'l';
+}
+const { lang, crumbs, kicker, h1, lead, cta, ctaContext, source = 'page', theme = 'paper', size = 'xl' } = Astro.props;
+const d = t(lang);
+const words = splitWords(h1);
+const hasAside = Astro.slots.has('aside');
+---
+
+<section class:list={['ph', `ph--${size}`, hasAside && 'ph--aside']} data-section-theme={theme} data-theme={theme} aria-labelledby="page-title">
+  <div class="wrap ph__inner">
+    <div class="ph__crumbs intro-fade" style="--d:.05s">
+      <Breadcrumbs items={crumbs} label={d.breadcrumbHome} />
+    </div>
+    <div class="ph__main">
+      {kicker && <p class="eyebrow ph__kicker intro-up" style="--d:.1s">{kicker}</p>}
+      <h1 class="ph__title intro" id="page-title" set:html={words.html} />
+      {lead && <p class="ph__lead intro-up" style="--d:.45s">{lead}</p>}
+      {
+        cta !== false && (
+          <div class="ph__cta intro-up" style="--d:.6s">
+            <Btn lead={source} data-lead-context={ctaContext}>
+              {cta ?? d.cta.primary}
+            </Btn>
+            <slot name="actions" />
+          </div>
+        )
+      }
+    </div>
+    {
+      hasAside && (
+        <aside class="ph__aside intro-up" style="--d:.7s">
+          <slot name="aside" />
+        </aside>
+      )
+    }
+  </div>
+  <slot />
+</section>
+
+<style>
+  .ph {
+    padding-top: calc(var(--header-h) + clamp(2rem, 6vh, 4rem));
+    padding-bottom: clamp(3rem, 8vw, 6.5rem);
+  }
+  .ph__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(1.75rem, 4vh, 2.75rem) clamp(2rem, 5vw, 5rem);
+  }
+  .ph--aside .ph__inner {
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  }
+  .ph__crumbs {
+    grid-column: 1 / -1;
+  }
+  .ph__main {
+    display: grid;
+    gap: clamp(1.1rem, 2.5vh, 1.6rem);
+    align-content: start;
+  }
+  .ph__title {
+    font-size: clamp(2.4rem, 6vw, 5.8rem);
+    font-weight: 600;
+    letter-spacing: -0.045em;
+    line-height: 0.98;
+    text-wrap: balance;
+    max-width: 18ch;
+  }
+  .ph--l .ph__title {
+    font-size: clamp(2.2rem, 4.8vw, 4.6rem);
+    max-width: 22ch;
+  }
+  .ph__lead {
+    font-size: clamp(1.08rem, 1.35vw, 1.3rem);
+    line-height: 1.45;
+    max-width: 52ch;
+  }
+  .ph__cta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.5rem;
+    margin-top: 0.5rem;
+  }
+  .ph__aside {
+    align-self: end;
+  }
+  @media (max-width: 900px) {
+    .ph--aside .ph__inner {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

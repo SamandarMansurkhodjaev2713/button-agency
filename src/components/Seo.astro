@@ -1,0 +1,65 @@
+---
+import { analytics } from '~/config/site';
+import { abs, lp, locales, localeMeta, url, type Locale } from '~/i18n/locales';
+
+interface Props {
+  lang: Locale;
+  title: string;
+  description: string;
+  /** Locale-neutral route, e.g. "/services/smm/". Used for canonical + hreflang. */
+  path: string;
+  /** Override alternates (e.g. when a translation is missing). */
+  alternates?: Partial<Record<Locale, string>>;
+  xDefault?: string;
+  noindex?: boolean;
+  ogImage?: string;
+  ogType?: 'website' | 'article';
+  jsonld?: Record<string, unknown>;
+  published?: string | null;
+  modified?: string | null;
+}
+
+const { lang, title, description, path, alternates, xDefault, noindex = false, ogImage, ogType = 'website', jsonld, published, modified } =
+  Astro.props;
+const site = Astro.site!;
+const canonical = abs(lp(lang, path), site);
+const alt = Object.fromEntries(locales.map((l) => [l, alternates?.[l] ?? lp(l, path)])) as Record<Locale, string>;
+const xdef = xDefault ?? alt.ru;
+const fullTitle = title.includes('BUTTON') || title.length > 60 ? title : `${title} | BUTTON`;
+const image = abs(ogImage ?? url(`/og/${lang}.png`), site);
+const robots = noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+---
+
+<title>{fullTitle}</title>
+<meta name="description" content={description} />
+{!noindex && <link rel="canonical" href={canonical} />}
+<meta name="robots" content={robots} />
+{
+  !noindex &&
+    locales.map((l) => <link rel="alternate" hreflang={localeMeta[l].hreflang} href={abs(alt[l], site)} />)
+}
+{!noindex && <link rel="alternate" hreflang="x-default" href={abs(xdef, site)} />}
+
+<meta property="og:site_name" content="BUTTON" />
+<meta property="og:type" content={ogType} />
+<meta property="og:title" content={fullTitle} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonical} />
+<meta property="og:image" content={image} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content={title} />
+<meta property="og:locale" content={localeMeta[lang].og} />
+{locales.filter((l) => l !== lang).map((l) => <meta property="og:locale:alternate" content={localeMeta[l].og} />)}
+{ogType === 'article' && published && <meta property="article:published_time" content={published} />}
+{ogType === 'article' && modified && <meta property="article:modified_time" content={modified} />}
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={fullTitle} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={image} />
+
+{analytics.verification.google && <meta name="google-site-verification" content={analytics.verification.google} />}
+{analytics.verification.bing && <meta name="msvalidate.01" content={analytics.verification.bing} />}
+{analytics.verification.yandex && <meta name="yandex-verification" content={analytics.verification.yandex} />}
+
+{jsonld && <script type="application/ld+json" is:inline set:html={JSON.stringify(jsonld).replace(/</g, '\\u003c')} />}

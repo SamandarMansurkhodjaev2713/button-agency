@@ -1,0 +1,150 @@
+---
+/**
+ * The closing "press" moment used on every template. Red, huge type, the inline lead form,
+ * and the two direct channels (Telegram / phone) for people who don't do forms.
+ */
+import type { Locale } from '~/i18n/locales';
+import { t } from '~/i18n/ui';
+import { company } from '~/config/site';
+import { splitLines } from '~/lib/text';
+import LeadForm from './LeadForm.astro';
+import Icon from './Icon.astro';
+
+interface Props {
+  lang: Locale;
+  source: string;
+  eyebrow?: string;
+  title?: string[];
+  text?: string;
+}
+const { lang, source } = Astro.props;
+const d = t(lang);
+const eyebrow = Astro.props.eyebrow ?? d.home.finalEyebrow;
+const title = Astro.props.title ?? d.home.finalTitle;
+const text = Astro.props.text ?? d.home.finalText;
+---
+
+<section class="cta" id="brief" data-section-theme="red" data-theme="red" aria-labelledby="cta-title">
+  <div class="wrap cta__grid">
+    <div class="cta__head">
+      <p class="eyebrow cta__eyebrow" data-reveal="fade">{eyebrow}</p>
+      <h2 class="cta__title" id="cta-title" data-reveal="words" set:html={splitLines(title)} />
+      <p class="cta__text" data-reveal="up">{text}</p>
+      <ul class="cta__direct" role="list" data-reveal="up" style="--d:.1s">
+        <li>
+          <a href={company.telegram.url} target="_blank" rel="noopener" data-track="telegram">
+            <Icon name="telegram" />
+            <span>
+              <small>Telegram</small>
+              {company.telegram.handle}
+            </span>
+          </a>
+        </li>
+        <li>
+          <a href={`tel:${company.tel}`} data-track="phone">
+            <Icon name="phone" />
+            <span>
+              <small>{d.contacts.phone}</small>
+              {company.phone}
+            </span>
+          </a>
+        </li>
+      </ul>
+    </div>
+    <div class="cta__form" id="lead-form" data-reveal="up" style="--d:.15s">
+      <LeadForm lang={lang} id={`lead-${source}`} source={source} />
+    </div>
+  </div>
+</section>
+
+<style>
+  .cta {
+    position: relative;
+    padding-block: var(--section);
+    overflow: hidden;
+  }
+  .cta::before {
+    /* a giant soft keycap glow behind the headline */
+    content: '';
+    position: absolute;
+    width: 70vmax;
+    aspect-ratio: 1;
+    left: -20vmax;
+    top: -30vmax;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgb(255 255 255 / 0.18), transparent 62%);
+    pointer-events: none;
+  }
+  .cta__grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    gap: clamp(2.5rem, 6vw, 6rem);
+    align-items: start;
+  }
+  .cta__head {
+    display: grid;
+    gap: 1.8rem;
+    align-content: start;
+  }
+  .cta__title {
+    font-size: clamp(3.6rem, 11vw, 11rem);
+    font-weight: 600;
+    letter-spacing: -0.055em;
+    line-height: 0.9;
+  }
+  .cta__title :global(.line) {
+    display: block;
+  }
+  .cta__title :global(em) {
+    color: var(--ink);
+  }
+  .cta__text {
+    font-size: clamp(1.1rem, 1.6vw, 1.35rem);
+    max-width: 34ch;
+  }
+  .cta__direct {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+    margin-top: 0.6rem;
+  }
+  .cta__direct a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 0.8rem 1.3rem 0.8rem 0.9rem;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4);
+    font-weight: 500;
+    transition:
+      background-color 0.3s,
+      color 0.3s;
+  }
+  .cta__direct a:hover {
+    background: var(--white);
+    color: var(--red-ui);
+  }
+  .cta__direct :global(svg) {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+  .cta__direct small {
+    display: block;
+    font-size: 0.78rem;
+    opacity: 0.75;
+  }
+  .cta__form {
+    border-radius: var(--radius-lg);
+    background: var(--paper);
+    color: var(--ink);
+    padding: clamp(1.4rem, 3vw, 2.6rem);
+    box-shadow: 0 40px 90px -40px rgb(60 0 10 / 0.6);
+    scroll-margin-top: 6rem;
+  }
+  @media (max-width: 960px) {
+    .cta__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

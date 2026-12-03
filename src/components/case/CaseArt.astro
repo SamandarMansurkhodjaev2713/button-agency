@@ -1,0 +1,293 @@
+---
+import { url } from '~/i18n/locales';
+
+interface Props {
+  art: 'tenge' | 'cinema' | 'dreamland' | 'west' | 'bank';
+  client: string;
+  metric: { value: string; label: string };
+  image?: string;
+  variant?: 'card' | 'hero';
+  vt?: string;
+}
+const { art, client, metric, image, variant = 'card', vt } = Astro.props;
+const dots = Array.from({ length: 42 }, (_, i) => i);
+---
+
+<div class:list={['art', `art--${art}`, `art--${variant}`]} aria-hidden="true" style={vt ? `view-transition-name:${vt}` : undefined}>
+  {
+    art === 'tenge' && (
+      <>
+        <img class="art__photo" src={url(image ?? '/assets/cases/tenge-3d-detail.webp')} alt="" loading="lazy" decoding="async" width="607" height="505" />
+        <div class="art__grade" />
+        <span class="art__big">3D</span>
+        <span class="art__tag">Naked Eye · Outdoor</span>
+      </>
+    )
+  }
+  {
+    art === 'bank' && (
+      <>
+        <div class="art__dots">
+          {dots.map((i) => (
+            <span style={`--i:${i}`} />
+          ))}
+        </div>
+        <span class="art__big">{metric.value}</span>
+        <span class="art__tag">{metric.label}</span>
+      </>
+    )
+  }
+  {
+    art === 'cinema' && (
+      <>
+        <div class="art__beam" />
+        <div class="art__perf art__perf--top" />
+        <div class="art__perf art__perf--bottom" />
+        <span class="art__big">
+          <em>0</em>
+          <span class="art__arrow">→</span>33k
+        </span>
+        <span class="art__tag">{metric.label}</span>
+      </>
+    )
+  }
+  {
+    art === 'dreamland' && (
+      <>
+        <svg class="art__arch" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice">
+          <g fill="none" stroke="currentColor" stroke-width="1">
+            <path d="M40 300V120h70v180M110 300V60h90v240M200 300V150h60v150M260 300V90h80v210M340 300V170h40v130" />
+            <path d="M40 140h70M40 160h70M40 180h70M40 200h70M40 220h70M40 240h70M40 260h70M40 280h70" opacity=".55" />
+            <path d="M110 80h90M110 100h90M110 120h90M110 140h90M110 160h90M110 180h90M110 200h90M110 220h90M110 240h90M110 260h90M110 280h90" opacity=".55" />
+            <path d="M260 110h80M260 130h80M260 150h80M260 170h80M260 190h80M260 210h80M260 230h80M260 250h80M260 270h80" opacity=".55" />
+            <path d="M140 60V300M170 60V300M290 90V300M315 90V300" opacity=".35" />
+          </g>
+        </svg>
+        <span class="art__big">{metric.value}</span>
+        <span class="art__tag">{metric.label}</span>
+      </>
+    )
+  }
+  {
+    art === 'west' && (
+      <>
+        <div class="art__stripes" />
+        <span class="art__big">{metric.value}</span>
+        <span class="art__tag">{metric.label}</span>
+      </>
+    )
+  }
+  <span class="art__client">{client}</span>
+</div>
+
+<style>
+  .art {
+    position: relative;
+    container-type: inline-size;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+    isolation: isolate;
+    width: 100%;
+    height: 100%;
+    color: var(--paper);
+    transform: translateZ(0);
+  }
+  .art > * {
+    transition: transform 1.2s var(--ease-out);
+  }
+  .art__big {
+    position: absolute;
+    left: 6cqw;
+    bottom: 11cqw;
+    font-size: 30cqw;
+    font-weight: 650;
+    letter-spacing: -0.065em;
+    line-height: 0.8;
+    white-space: nowrap;
+    z-index: 3;
+  }
+  .art__tag {
+    position: absolute;
+    left: 6.5cqw;
+    bottom: 6cqw;
+    font-size: max(0.8rem, 2.9cqw);
+    letter-spacing: -0.01em;
+    font-weight: 560;
+    z-index: 3;
+    opacity: 0.85;
+  }
+  .art__client {
+    position: absolute;
+    left: 6.5cqw;
+    top: 6cqw;
+    font-size: max(0.8rem, 3.2cqw);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    z-index: 3;
+    padding: 0.35em 0.8em;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.14);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .art--hero .art__big {
+    font-size: 22cqw;
+  }
+
+  /* TENGE 24 — real campaign photography, graded green */
+  .art--tenge {
+    background: #0c2a1f;
+  }
+  .art__photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: saturate(1.1) contrast(1.05);
+    transform: scale(1.05);
+  }
+  .art__grade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgb(6 30 20 / 0) 30%, rgb(6 30 20 / 0.85) 100%);
+    z-index: 1;
+  }
+  .art--tenge .art__big {
+    color: #b9ff6a;
+    text-shadow: 0 0.04em 0.12em rgb(0 0 0 / 0.35);
+  }
+
+  /* TENGE BANK — 40+ qualified leads a day, as a field of lights */
+  .art--bank {
+    background: radial-gradient(120% 90% at 80% 10%, #1c6b4f 0%, #0b3a2b 45%, #06231a 100%);
+  }
+  .art__dots {
+    position: absolute;
+    right: 6cqw;
+    top: 16cqw;
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2.2cqw;
+    width: 46cqw;
+  }
+  .art__dots span {
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: rgb(241 238 231 / 0.16);
+    animation: dot 3.6s var(--ease-in-out) infinite;
+    animation-delay: calc(var(--i) * 0.07s);
+  }
+  @keyframes dot {
+    0%,
+    100% {
+      background: rgb(241 238 231 / 0.16);
+      transform: scale(1);
+    }
+    40%,
+    60% {
+      background: #7dffbf;
+      transform: scale(1.12);
+    }
+  }
+  .art--bank .art__big {
+    color: var(--paper);
+  }
+
+  /* CINEMATICA — projector light, film perforation, zero to 33k */
+  .art--cinema {
+    background: #0b0a0c;
+  }
+  .art__beam {
+    position: absolute;
+    inset: -20% -10% 0 30%;
+    background: conic-gradient(from 200deg at 100% 0%, transparent 0deg, rgb(255 196 120 / 0.38) 18deg, rgb(255 120 80 / 0.12) 40deg, transparent 62deg);
+    filter: blur(6px);
+  }
+  .art__perf {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 8cqw;
+    background: radial-gradient(circle at 50% 50%, #0b0a0c 32%, transparent 34%) 0 0 / 7cqw 100%, #1f1c20;
+    background-repeat: repeat-x;
+    opacity: 0.85;
+  }
+  .art__perf--top {
+    top: 0;
+  }
+  .art__perf--bottom {
+    bottom: 0;
+  }
+  .art--cinema .art__big {
+    bottom: 15cqw;
+    color: #ffd7a8;
+    font-size: 24cqw;
+  }
+  .art--cinema .art__big em {
+    font-weight: 300;
+    color: var(--paper);
+  }
+  .art__arrow {
+    font-weight: 300;
+    font-size: 0.55em;
+    vertical-align: 0.35em;
+    margin-inline: 0.05em 0.08em;
+    color: var(--red);
+  }
+  .art--cinema .art__tag {
+    bottom: 11cqw;
+  }
+  .art--cinema .art__client {
+    top: 11cqw;
+  }
+
+  /* DREAMLAND — dawn sky over a blueprint skyline */
+  .art--dreamland {
+    background: linear-gradient(180deg, #8fb4d9 0%, #c9d7e3 48%, #f2d3bd 100%);
+    color: #0d1b2e;
+  }
+  .art__arch {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 78%;
+    color: #0d1b2e;
+    opacity: 0.55;
+  }
+  .art--dreamland .art__client {
+    background: rgb(13 27 46 / 0.08);
+  }
+
+  /* WEST — mustard poster, organic reach */
+  .art--west {
+    background: #f0b417;
+    color: var(--ink);
+  }
+  .art__stripes {
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(-12deg, transparent 0 6cqw, rgb(13 13 15 / 0.07) 6cqw 7cqw);
+  }
+  .art--west .art__big {
+    font-size: 38cqw;
+    letter-spacing: -0.08em;
+  }
+  .art--west .art__client {
+    background: rgb(13 13 15 / 0.08);
+  }
+
+  /* hover: card lifts its content */
+  :global(a:hover) > .art .art__big,
+  :global(a:hover) .art .art__big {
+    transform: translate3d(0, -2%, 0) scale(1.03);
+  }
+  :global(a:hover) .art .art__photo {
+    transform: scale(1.1);
+  }
+  :global(a:hover) .art .art__arch {
+    transform: translateY(-3%);
+  }
+</style>

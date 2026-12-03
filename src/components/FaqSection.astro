@@ -1,0 +1,44 @@
+---
+import SecHead from './SecHead.astro';
+import Faq from './Faq.astro';
+
+interface Props {
+  eyebrow?: string;
+  title: string[] | string;
+  items: { q: string; a: string }[];
+  id?: string;
+  theme?: 'paper' | 'ink';
+}
+const { eyebrow, title, items, id = 'faq', theme = 'paper' } = Astro.props;
+---
+
+<section class="faqs section" id={id} data-section-theme={theme} data-theme={theme === 'ink' ? 'ink' : undefined} aria-labelledby={`${id}-title`}>
+  <div class="wrap faqs__grid">
+    <SecHead eyebrow={eyebrow} title={title} id={`${id}-title`} size="h1" />
+    <Faq items={items} />
+  </div>
+</section>
+
+<style>
+  .faqs__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: clamp(2rem, 6vw, 6rem);
+    align-items: start;
+  }
+  .faqs__grid :global(.sec-head) {
+    position: sticky;
+    top: 7rem;
+    display: grid;
+    gap: 1.4rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  @media (max-width: 860px) {
+    .faqs__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .faqs__grid :global(.sec-head) {
+      position: static;
+    }
+  }
+</style>

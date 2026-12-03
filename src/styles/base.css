@@ -1,0 +1,363 @@
+/* ── reset ─────────────────────────────────────────────── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+* {
+  margin: 0;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--header-h) + 1rem);
+  hanging-punctuation: first last;
+  interpolate-size: allow-keywords;
+}
+html:not(.lenis) {
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+}
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+body {
+  min-height: 100svh;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  line-height: 1.55;
+  font-weight: 400;
+  font-feature-settings: 'kern', 'ss01';
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+  transition:
+    background-color 0.8s var(--ease-in-out),
+    color 0.8s var(--ease-in-out);
+}
+img,
+picture,
+svg,
+video,
+canvas {
+  display: block;
+  max-width: 100%;
+}
+img {
+  height: auto;
+}
+input,
+button,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+p,
+h1,
+h2,
+h3,
+h4,
+li,
+dd,
+blockquote {
+  overflow-wrap: break-word;
+}
+h1,
+h2,
+h3,
+h4 {
+  font-weight: 600;
+  line-height: 1;
+  text-wrap: balance;
+}
+p,
+li,
+dd {
+  text-wrap: pretty;
+}
+ul[role='list'],
+ol[role='list'] {
+  list-style: none;
+  padding: 0;
+}
+::selection {
+  background: var(--red);
+  color: var(--white);
+}
+:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+[hidden] {
+  display: none !important;
+}
+
+/* ── theme by section ───────────────────────────────────
+   Every section paints its own solid theme (robust, no scroll-timed colour swaps).
+   Only the fixed header adapts to the section currently underneath it. */
+[data-theme] {
+  background: var(--bg);
+  color: var(--fg);
+}
+html[data-page-theme='ink'] .hdr {
+  --bg: var(--ink);
+  --fg: var(--paper);
+  --muted: #a19e96;
+  --line: rgb(241 238 231 / 0.14);
+  --line-strong: rgb(241 238 231 / 0.34);
+  --surface: rgb(241 238 231 / 0.05);
+  --surface-2: rgb(241 238 231 / 0.09);
+  color-scheme: dark;
+  color: var(--fg);
+}
+html[data-page-theme='red'] .hdr {
+  --bg: var(--red-ui);
+  --fg: var(--white);
+  --muted: rgb(255 255 255 / 0.82);
+  --line: rgb(255 255 255 / 0.24);
+  --line-strong: rgb(255 255 255 / 0.5);
+  --surface: rgb(255 255 255 / 0.08);
+  --surface-2: rgb(255 255 255 / 0.14);
+  color: var(--fg);
+}
+.hdr {
+  color: var(--fg);
+}
+
+/* ── layout ─────────────────────────────────────────────── */
+.wrap {
+  width: 100%;
+  padding-inline: var(--gutter);
+  margin-inline: auto;
+  max-width: 120rem;
+}
+.section {
+  padding-block: var(--section);
+  position: relative;
+}
+.section--tight {
+  padding-block: calc(var(--section) * 0.6);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: clamp(1rem, 2vw, 2rem);
+}
+.stack > * + * {
+  margin-top: var(--stack, 1rem);
+}
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.skip {
+  position: fixed;
+  left: 1rem;
+  top: -4rem;
+  z-index: 200;
+  padding: 0.8rem 1.2rem;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 999px;
+  transition: top 0.2s;
+}
+.skip:focus {
+  top: 1rem;
+}
+
+/* ── typography ─────────────────────────────────────────── */
+/* one typeface, contrast through weight and colour — no decorative italics */
+em {
+  font-style: normal;
+}
+h1 em,
+h2 em,
+.mega em,
+.display em,
+.h1 em,
+.h2 em {
+  color: var(--accent-text);
+}
+.prose em {
+  font-style: italic;
+}
+.mega,
+.display,
+.h1,
+.h2 {
+  font-weight: 600;
+  letter-spacing: -0.042em;
+  line-height: 0.95;
+}
+.mega {
+  font-size: var(--fs-mega);
+  letter-spacing: -0.05em;
+  line-height: 0.92;
+}
+.display {
+  font-size: var(--fs-display);
+}
+.h1 {
+  font-size: var(--fs-h1);
+}
+.h2 {
+  font-size: var(--fs-h2);
+}
+.h3 {
+  font-size: var(--fs-h3);
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+  font-weight: 560;
+}
+.h4 {
+  font-size: var(--fs-h4);
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  font-weight: 560;
+}
+.lead {
+  font-size: var(--fs-lead);
+  line-height: 1.38;
+  letter-spacing: -0.012em;
+  max-width: 38ch;
+}
+.muted {
+  color: var(--muted);
+}
+.label,
+.eyebrow {
+  font-size: var(--fs-label);
+  letter-spacing: 0;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.eyebrow {
+  display: inline-block;
+  color: var(--muted);
+}
+.num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+}
+.line-top {
+  border-top: 1px solid var(--line);
+}
+
+/* prose: long-form content from markdown */
+.prose {
+  max-width: 44rem;
+  min-width: 0;
+  font-size: clamp(1.05rem, 1rem + 0.25vw, 1.2rem);
+  line-height: 1.65;
+}
+.prose > * + * {
+  margin-top: 1.1em;
+}
+.prose h2 {
+  font-size: clamp(1.6rem, 2.6vw, 2.4rem);
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  margin-top: 2.2em;
+  font-weight: 600;
+}
+.prose h3 {
+  font-size: clamp(1.2rem, 1.6vw, 1.45rem);
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  margin-top: 1.8em;
+  font-weight: 600;
+}
+.prose h2 + *,
+.prose h3 + * {
+  margin-top: 0.7em;
+}
+.prose a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+  text-decoration-color: var(--red);
+  transition: color 0.2s;
+}
+.prose a:hover {
+  color: var(--accent-text);
+}
+.prose ul,
+.prose ol {
+  padding-left: 1.2em;
+}
+.prose li + li {
+  margin-top: 0.45em;
+}
+.prose li::marker {
+  color: var(--red);
+}
+.prose strong {
+  font-weight: 620;
+}
+.prose blockquote {
+  border-left: 2px solid var(--red);
+  padding-left: 1.2em;
+  font-size: 1.1em;
+}
+.prose .table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92em;
+  line-height: 1.45;
+}
+.prose th,
+.prose td {
+  text-align: left;
+  padding: 0.8em 1em;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.prose th {
+  font-weight: 600;
+  background: var(--surface);
+}
+.prose tr:last-child td {
+  border-bottom: 0;
+}
+.prose code {
+  font-size: 0.9em;
+  background: var(--surface-2);
+  padding: 0.1em 0.35em;
+  border-radius: 0.3em;
+}

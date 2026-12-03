@@ -1,0 +1,102 @@
+---
+import '~/styles/tokens.css';
+import '~/styles/base.css';
+import '~/styles/components.css';
+import '~/styles/motion.css';
+
+import Seo from '~/components/Seo.astro';
+import Header from '~/components/Header.astro';
+import Footer from '~/components/Footer.astro';
+import LeadDialog from '~/components/LeadDialog.astro';
+import MobileBar from '~/components/MobileBar.astro';
+import { analytics } from '~/config/site';
+import { lp, locales, localeMeta, url, type Locale } from '~/i18n/locales';
+import { t } from '~/i18n/ui';
+
+import onestCyr from '~/assets/fonts/onest-cyrillic.woff2?url';
+import onestLat from '~/assets/fonts/onest-latin.woff2?url';
+
+interface Props {
+  lang: Locale;
+  title: string;
+  description: string;
+  path: string;
+  alternates?: Partial<Record<Locale, string>>;
+  xDefault?: string;
+  noindex?: boolean;
+  ogImage?: string;
+  ogType?: 'website' | 'article';
+  jsonld?: Record<string, unknown>;
+  published?: string | null;
+  modified?: string | null;
+  current?: string;
+  theme?: 'paper' | 'ink';
+  pageClass?: string;
+}
+
+const { lang, path, alternates, current, theme = 'paper', pageClass = '' } = Astro.props;
+const d = t(lang);
+const alt = Object.fromEntries(locales.map((l) => [l, alternates?.[l] ?? lp(l, path)])) as Record<Locale, string>;
+const preload = lang === 'ru' ? [onestCyr, onestLat] : [onestLat];
+const hasAnalytics = Boolean(analytics.gtmId || analytics.ga4Id || analytics.metaPixelId || analytics.yandexMetrikaId);
+---
+
+<!doctype html>
+<html lang={localeMeta[lang].htmlLang} data-page-theme={theme} data-lang={lang} class={pageClass}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <script is:inline>
+      (function (d) {
+        var h = d.documentElement;
+        h.classList.add('js');
+        try {
+          if (localStorage.getItem('button-motion') === 'off') h.classList.add('motion-off');
+          localStorage.setItem('button-lang', h.dataset.lang);
+        } catch (e) {}
+      })(document);
+    </script>
+    {preload.map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
+    <meta name="theme-color" content={theme === 'ink' ? '#0d0d0f' : '#f1eee7'} />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
+    <link rel="icon" href={url('/favicon-32.png')} sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href={url('/apple-touch-icon.png')} />
+    <link rel="manifest" href={url('/site.webmanifest')} />
+    <link rel="alternate" type="application/rss+xml" title={`BUTTON — ${d.nav.insights}`} href={lp(lang, '/insights/rss.xml').replace(/\/$/, '')} />
+    <Seo {...Astro.props} />
+    <slot name="head" />
+  </head>
+  <body id="top">
+    <a class="skip" href="#main">{d.skip}</a>
+    <Header lang={lang} alt={alt} current={current} />
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <Footer lang={lang} />
+    <LeadDialog lang={lang} />
+    <MobileBar lang={lang} />
+    <div class="grain" aria-hidden="true"></div>
+    <script>
+      import '~/scripts/main';
+    </script>
+    {
+      hasAnalytics && (
+        <script
+          is:inline
+          define:vars={{ gtm: analytics.gtmId, ga4: analytics.ga4Id, pixel: analytics.metaPixelId, ym: analytics.yandexMetrikaId }}
+        >
+          window.__buttonAnalytics = { gtm: gtm, ga4: ga4, pixel: pixel, ym: ym };
+        </script>
+      )
+    }
+  </body>
+</html>
+
+<style is:global>
+  main {
+    display: block;
+    outline: none;
+  }
+
+</style>
