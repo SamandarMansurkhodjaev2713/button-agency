@@ -62,8 +62,25 @@ const d = t(lang);
     font-size: 0.95rem;
     box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.2);
   }
+  .mbar__cta span {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .mbar__cta :global(svg) {
     width: 1rem;
+    flex: none;
+  }
+  /* 320–360 px phones: the label must stay on one line next to two round buttons. */
+  @media (max-width: 360px) {
+    .mbar__cta {
+      padding: 0 1rem;
+      font-size: 0.9rem;
+    }
+    .mbar__cta :global(svg) {
+      display: none;
+    }
   }
   .mbar__cta:active {
     transform: scale(0.98);

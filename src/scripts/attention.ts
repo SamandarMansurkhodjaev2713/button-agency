@@ -131,7 +131,8 @@ export function initAttention() {
   let scale = 1;
   const measure = () => {
     const hr = hero.getBoundingClientRect();
-    scale = Math.min(devicePixelRatio || 1, 1.5);
+    // Touch screens: fewer pixels for the full-screen shader; lines stay crisp enough at 1.25.
+    scale = Math.min(devicePixelRatio || 1, matchMedia('(pointer: coarse)').matches ? 1.25 : 1.5);
     canvas.width = Math.round(hr.width * scale);
     canvas.height = Math.round(hr.height * scale);
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -193,9 +194,18 @@ export function initAttention() {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 
+  // After the intro, with no pointer on the map, only the slow "breathing" moves:
+  // 20 fps is visually identical and costs a third of the GPU time.
+  let lastDraw = 0;
   const frame = (now: number) => {
     raf = 0;
     if (!visible || document.hidden) return;
+    const idle = now - t0 > 5000 && mouse.target === 0 && mouse.z < 0.02;
+    if (idle && now - lastDraw < 50) {
+      if (animate) raf = requestAnimationFrame(frame);
+      return;
+    }
+    lastDraw = now;
     draw(now);
     if (animate) raf = requestAnimationFrame(frame);
   };

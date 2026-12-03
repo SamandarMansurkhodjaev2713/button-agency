@@ -97,6 +97,15 @@ li,
 dd {
   text-wrap: pretty;
 }
+/* On narrow phones a single long word (лидогенерация) can be wider than the column at
+   heading sizes. Break it only when it truly does not fit; never hyphenate words that do. */
+@media (max-width: 420px) {
+  h1,
+  h2,
+  h3 {
+    overflow-wrap: anywhere;
+  }
+}
 ul[role='list'],
 ol[role='list'] {
   list-style: none;
@@ -160,6 +169,13 @@ html[data-page-theme='red'] .hdr {
 }
 .section--tight {
   padding-block: calc(var(--section) * 0.6);
+}
+/* Two neighbouring sections on the same background read as one surface:
+   keep one gap between them, not bottom + top padding stacked. */
+.section[data-section-theme='paper'] + .section[data-section-theme='paper'],
+.section[data-section-theme='ink'] + .section[data-section-theme='ink'],
+.section[data-section-theme='red'] + .section[data-section-theme='red'] {
+  padding-top: 0;
 }
 .grid {
   display: grid;

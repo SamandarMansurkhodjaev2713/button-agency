@@ -17,7 +17,7 @@ const dots = Array.from({ length: 42 }, (_, i) => i);
   {
     art === 'tenge' && (
       <>
-        <img class="art__photo" src={url(image ?? '/assets/cases/tenge-3d-detail.webp')} alt="" loading="lazy" decoding="async" width="607" height="505" />
+        <img class="art__photo" src={url(image ?? '/assets/cases/tenge-3d-detail.webp')} alt="" loading={variant === 'hero' ? 'eager' : 'lazy'} fetchpriority={variant === 'hero' ? 'high' : undefined} decoding="async" width="607" height="505" />
         <div class="art__grade" />
         <span class="art__big">3D</span>
         <span class="art__tag">Naked Eye · Outdoor</span>

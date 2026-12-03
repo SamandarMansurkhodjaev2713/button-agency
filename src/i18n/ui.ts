@@ -900,7 +900,7 @@ const uz: Dict = {
     motionOn: 'yoq',
     motionOff: 'o‘ch',
   },
-  mobileBar: { cta: 'Loyihani muhokama qilish', telegram: 'Telegram' },
+  mobileBar: { cta: 'Ariza qoldirish', telegram: 'Telegram' },
   gateway: {
     title: 'BUTTON — Toshkentdagi marketing agentligi',
     description: 'BUTTON — Toshkentdagi to‘liq siklli marketing agentligi. Tilni tanlang: Русский, Oʻzbekcha, English.',

@@ -59,9 +59,29 @@ const c = entry.data;
   }
   .case-card__body {
     display: grid;
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 0.4rem 1.2rem;
     align-items: start;
+  }
+  /* Narrow phones: number and arrow share the top row, text gets the full width. */
+  @media (max-width: 560px) {
+    .case-card__body {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .case-card__idx {
+      grid-column: 1;
+      grid-row: 1;
+      align-self: center;
+      padding-top: 0;
+    }
+    .case-card__go {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    .case-card__body > div:not(.case-card__metric),
+    .case-card__metric {
+      grid-column: 1 / -1;
+    }
   }
   .case-card__idx {
     font-size: 0.8rem;

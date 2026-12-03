@@ -53,7 +53,7 @@ const { items, label } = Astro.props;
   /* long article titles: the H1 already says it in full */
   .crumbs [aria-current] {
     color: var(--fg);
-    max-width: 34ch;
+    max-width: min(34ch, calc(100vw - 2 * var(--gutter)));
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

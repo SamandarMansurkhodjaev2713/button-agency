@@ -43,7 +43,7 @@ Node ≥ 22.12.
 
 ## Деплой
 
-`.github/workflows/deploy.yml`: сборка → SEO-аудит → GitHub Pages. В настройках репозитория **Pages → Source** должно быть **GitHub Actions**.
+`.github/workflows/deploy.yml`: при пуше в `main` — сборка → SEO-аудит → готовый сайт коммитится в ветку `gh-pages`, откуда его раздаёт GitHub Pages (**Pages → Source → Deploy from a branch → gh-pages**). Исходники живут в `main`, ветку `gh-pages` руками не трогать. Откат — `git revert` последнего коммита в `gh-pages`.
 
 Переезд на свой домен: задайте переменные репозитория `SITE_URL=https://домен` и `BASE_PATH=/`, добавьте `public/CNAME`. После переезда включите `INDEXNOW=true` — тогда изменённые страницы будут отправляться в IndexNow после каждого деплоя.
 

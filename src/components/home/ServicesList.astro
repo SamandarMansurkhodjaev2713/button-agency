@@ -189,4 +189,20 @@ const h = d.home;
       align-self: start;
     }
   }
+  /* Phones: number and arrow share the top row, the title gets the full width. */
+  @media (max-width: 560px) {
+    .sl__link {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        'idx go'
+        'name name'
+        'summary summary'
+        'chips chips';
+      gap: 0.7rem 1rem;
+    }
+    .sl__idx {
+      align-self: center;
+      padding-top: 0;
+    }
+  }
 </style>

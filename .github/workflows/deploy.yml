@@ -7,9 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write # the deploy step commits the built site to the gh-pages branch
 
 concurrency:
   group: pages
@@ -36,21 +34,38 @@ jobs:
       - run: npm run build
       - name: Technical SEO audit (fails the build on broken links, canonical, hreflang, JSON-LD)
         run: npm run test:seo
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-artifact@v4
         if: github.event_name != 'pull_request'
         with:
+          name: site
           path: dist
+          include-hidden-files: true
 
+  # GitHub Pages serves the gh-pages branch ("Deploy from a branch"), so the built site is
+  # committed there. History is kept, so any deploy can be rolled back with a revert.
   deploy:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: dist
+      - name: Commit the build to gh-pages
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git clone --depth 1 --branch gh-pages "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" out
+          rsync -a --delete --exclude .git dist/ out/
+          touch out/.nojekyll # keep Jekyll away from _astro/
+          cd out
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "No changes to deploy"; exit 0; fi
+          git commit -q -m "Deploy ${GITHUB_SHA::7}"
+          git push origin gh-pages
 
   indexnow:
     # Opt-in: set repository variable INDEXNOW=true once the site is on its final domain.

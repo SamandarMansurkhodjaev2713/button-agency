@@ -208,6 +208,7 @@ html[data-page-theme='red'] .hdr .btn--primary .btn__icon {
   line-height: 1.2;
   box-shadow: inset 0 0 0 1px var(--line-strong);
   white-space: nowrap;
+  max-width: 100%;
   transition:
     background-color 0.3s,
     color 0.3s,
@@ -234,7 +235,7 @@ a.chip:hover {
 .faq summary {
   list-style: none;
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 2rem;
   align-items: center;
   padding: 1.6rem 0;
@@ -540,6 +541,14 @@ html[data-page-theme='ink'] .grain {
 .rel {
   padding-block: clamp(3rem, 7vw, 6rem);
 }
+/* Directly after a same-background section (FAQ) the section's own bottom padding is the gap. */
+.section[data-section-theme='paper'] + .rel[data-section-theme='paper'] {
+  padding-top: 0;
+}
+/* …and before one, the pair adds up to a single section gap. */
+.rel[data-section-theme='paper'] + .section[data-section-theme='paper'] {
+  padding-top: calc(var(--section) - clamp(3rem, 7vw, 6rem));
+}
 .rel__h {
   color: var(--muted);
   margin-bottom: 1.2rem;
@@ -590,4 +599,11 @@ html[data-page-theme='ink'] .grain {
 }
 .rel__list a:hover .rel__s {
   color: rgb(241 238 231 / 0.7);
+}
+
+/* Narrow phones: long Uzbek/Russian chips wrap instead of pushing the page sideways. */
+@media (max-width: 520px) {
+  .chip {
+    white-space: normal;
+  }
 }
