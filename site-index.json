@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "generatedAt": "2026-12-04T05:36:50.981Z",
+  "generatedAt": "2026-12-07T15:24:01.101Z",
   "site": "https://samandarmansurkhodjaev2713.github.io/button-agency/",
   "locales": [
     "ru",
@@ -73,7 +73,7 @@
       "path": "/",
       "kind": "home",
       "priority": 1,
-      "lastmod": "2026-12-03T17:14:06+05:00",
+      "lastmod": "2026-12-07T20:23:30+05:00",
       "urls": {
         "ru": "https://samandarmansurkhodjaev2713.github.io/button-agency/ru/",
         "uz": "https://samandarmansurkhodjaev2713.github.io/button-agency/uz/",
@@ -1104,7 +1104,7 @@
       "path": "/work/",
       "kind": "hub",
       "priority": 0.8,
-      "lastmod": "2026-12-03T17:14:06+05:00",
+      "lastmod": "2026-12-07T20:23:30+05:00",
       "urls": {
         "ru": "https://samandarmansurkhodjaev2713.github.io/button-agency/ru/work/",
         "uz": "https://samandarmansurkhodjaev2713.github.io/button-agency/uz/work/",
@@ -1465,7 +1465,7 @@
       "path": "/insights/",
       "kind": "hub",
       "priority": 0.6,
-      "lastmod": "2026-12-03T17:14:06+05:00",
+      "lastmod": "2026-12-07T20:23:30+05:00",
       "urls": {
         "ru": "https://samandarmansurkhodjaev2713.github.io/button-agency/ru/insights/",
         "uz": "https://samandarmansurkhodjaev2713.github.io/button-agency/uz/insights/",
@@ -1759,7 +1759,7 @@
       "path": "/about/",
       "kind": "about",
       "priority": 0.6,
-      "lastmod": "2026-12-03T17:47:19+05:00",
+      "lastmod": "2026-12-07T20:23:30+05:00",
       "urls": {
         "ru": "https://samandarmansurkhodjaev2713.github.io/button-agency/ru/about/",
         "uz": "https://samandarmansurkhodjaev2713.github.io/button-agency/uz/about/",
@@ -1981,7 +1981,7 @@
       "path": "/contacts/",
       "kind": "contacts",
       "priority": 0.8,
-      "lastmod": "2026-12-03T17:14:06+05:00",
+      "lastmod": "2026-12-07T20:23:30+05:00",
       "urls": {
         "ru": "https://samandarmansurkhodjaev2713.github.io/button-agency/ru/contacts/",
         "uz": "https://samandarmansurkhodjaev2713.github.io/button-agency/uz/contacts/",
@@ -2041,7 +2041,7 @@
       "path": "/privacy/",
       "kind": "legal",
       "priority": 0.2,
-      "lastmod": "2026-12-03T17:14:06+05:00",
+      "lastmod": "2026-12-07T20:23:30+05:00",
       "urls": {
         "ru": "https://samandarmansurkhodjaev2713.github.io/button-agency/ru/privacy/",
         "uz": "https://samandarmansurkhodjaev2713.github.io/button-agency/uz/privacy/",
