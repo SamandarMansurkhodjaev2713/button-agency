@@ -3,6 +3,7 @@ import Base from '~/layouts/Base.astro';
 import PageHero from '~/components/PageHero.astro';
 import CaseGrid from '~/components/CaseGrid.astro';
 import CtaBand from '~/components/CtaBand.astro';
+import Ticker from '~/components/Ticker.astro';
 import { localeParams, type Locale } from '~/i18n/locales';
 import { t } from '~/i18n/ui';
 import { getCases, getIndustries, slugOf } from '~/lib/content';
@@ -31,7 +32,9 @@ const jsonld = graph(
 ---
 
 <Base lang={lang} title={hub.title} description={hub.description} path="/work/" jsonld={jsonld} current="work">
-  <PageHero lang={lang} crumbs={crumbs} h1={hub.h1} lead={hub.lead} cta={false} />
+  <PageHero lang={lang} crumbs={crumbs} h1={hub.h1} lead={hub.lead} cta={false}>
+    <Ticker items={cases.map((c) => c.data.client)} />
+  </PageHero>
   <section class="wk" data-section-theme="ink" aria-label={hub.h1}>
     <div class="wrap">
       <div class="wk__filter" data-filter="#case-list" role="group" aria-label={d.nav.industries}>

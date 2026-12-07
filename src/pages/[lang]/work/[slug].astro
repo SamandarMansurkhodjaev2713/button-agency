@@ -6,6 +6,7 @@ import CaseCard from '~/components/case/CaseCard.astro';
 import CtaBand from '~/components/CtaBand.astro';
 import Btn from '~/components/Btn.astro';
 import Icon from '~/components/Icon.astro';
+import Ticker from '~/components/Ticker.astro';
 import { locales, lp, url as assetUrl, type Locale } from '~/i18n/locales';
 import { t } from '~/i18n/ui';
 import { completeSlugs, getCases, getEntry, getIndustries, getServices, gitLastModified, pickBySlugs, renderMarkdown, slugOf } from '~/lib/content';
@@ -74,7 +75,7 @@ const jsonld = graph(
         <h1 class="cs-hero__title intro" id="page-title" set:html={h1.html} />
         <p class="cs-hero__sum intro-up" style="--d:.45s">{c.summary}</p>
       </div>
-      <div class="cs-hero__art intro-fade" style="--d:.2s">
+      <div class="cs-hero__art intro-fade" style="--d:.2s" data-progress="view">
         <CaseArt art={c.art} client={c.client} metric={c.metric} stats={c.stats} logo={c.logo} image={c.image} variant="hero" vt={`case-${slug}`} />
       </div>
       <dl class="cs-meta intro-up" style="--d:.6s">
@@ -102,15 +103,18 @@ const jsonld = graph(
         {c.year && <div><dt>{L.year}</dt><dd>{c.year}</dd></div>}
       </dl>
     </div>
+    <Ticker items={[c.client, ...c.category.split('/').map((x) => x.trim()).filter((x) => x && x !== c.year)]} />
   </section>
 
-  <section class="cs-stats" data-section-theme="red" data-theme="red" aria-label={L.results}>
+  <section class="cs-stats" data-section-theme="red" data-theme="red" data-progress="cover" data-enter="tilt" aria-label={L.results}>
     <div class="wrap">
       <ul class="cs-stats__list" role="list" data-reveal="stagger">
         {
-          c.stats.map((s) => (
-            <li>
-              <span class="cs-stats__v num">{s.value}</span>
+          c.stats.map((s, i) => (
+            <li style={`--i:${i}`}>
+              <span class:list={['cs-stats__v', 'num', s.value.length > 7 && 'cs-stats__v--long']}>
+                <span>{s.value}</span>
+              </span>
               <span class="cs-stats__l">{s.label}</span>
             </li>
           ))
@@ -120,12 +124,12 @@ const jsonld = graph(
     </div>
   </section>
 
-  <section class="cs-story section" data-section-theme="ink" aria-label={`${L.task} · ${L.approach} · ${L.result}`}>
+  <section class="cs-story section" data-section-theme="ink" data-theme="ink" data-progress="cover" data-enter="columns" aria-label={`${L.task} · ${L.approach} · ${L.result}`}>
     <div class="wrap">
-      <div class="cs-tar" data-reveal="stagger">
-        <div><h2 class="label cs-tar__h">{L.task}</h2><p>{c.task}</p></div>
-        <div><h2 class="label cs-tar__h">{L.approach}</h2><p>{c.approach}</p></div>
-        <div><h2 class="label cs-tar__h">{L.result}</h2><p>{c.result}</p></div>
+      <div class="cs-tar">
+        <div class="lit" data-progress="view"><h2 class="label cs-tar__h">{L.task}</h2><p>{c.task}</p></div>
+        <div class="lit" data-progress="view"><h2 class="label cs-tar__h">{L.approach}</h2><p>{c.approach}</p></div>
+        <div class="lit" data-progress="view"><h2 class="label cs-tar__h">{L.result}</h2><p>{c.result}</p></div>
       </div>
 
       {
@@ -173,11 +177,11 @@ const jsonld = graph(
     </div>
   </section>
 
-  <section class="cs-next" data-section-theme="ink" aria-labelledby="next-title">
+  <section class="cs-next" data-section-theme="coal" data-theme="coal" data-progress="cover" aria-labelledby="next-title">
     <div class="wrap cs-next__grid">
       <div>
-        <p class="label muted" id="next-title">{L.next}</p>
-        <a class="cs-next__link" href={lp(lang, `/work/${slugOf(next)}/`)}>
+        <p class="eyebrow" id="next-title">{L.next}</p>
+        <a class="cs-next__link" href={lp(lang, `/work/${slugOf(next)}/`)} data-cursor={d.cta.open}>
           {next.data.client}
           <Icon name="arrow" />
         </a>
@@ -194,7 +198,8 @@ const jsonld = graph(
 <style>
   .cs-hero {
     padding-top: calc(var(--header-h) + clamp(2rem, 6vh, 4rem));
-    padding-bottom: clamp(3rem, 7vw, 6rem);
+    padding-bottom: clamp(2rem, 5vw, 4rem);
+    overflow: clip;
   }
   .cs-hero__grid {
     display: grid;
@@ -212,10 +217,10 @@ const jsonld = graph(
     min-width: 0;
   }
   .cs-hero__title {
-    font-size: clamp(2.2rem, 4.6vw, 4.6rem);
+    font-size: clamp(2.3rem, 5vw, 5.4rem);
     font-weight: 600;
-    letter-spacing: -0.045em;
-    line-height: 1;
+    letter-spacing: -0.05em;
+    line-height: 0.96;
     text-wrap: balance;
   }
   .cs-hero__sum {
@@ -223,10 +228,14 @@ const jsonld = graph(
     color: var(--muted);
     max-width: 46ch;
   }
+  /* the poster drifts against the scroll and leans back as the results slide over it */
   .cs-hero__art {
+    --p: 0.3;
     border-radius: var(--radius-lg);
-    overflow: hidden;
     aspect-ratio: 4 / 3;
+    translate: 0 calc((var(--p) - 0.3) * -9vh);
+    rotate: calc((var(--p) - 0.3) * -3deg);
+    will-change: translate;
   }
   .cs-meta {
     grid-column: 1 / -1;
@@ -253,25 +262,50 @@ const jsonld = graph(
     content: ',\00a0';
   }
   .cs-stats {
-    padding-block: clamp(3rem, 7vw, 6rem);
+    padding-block: clamp(4.5rem, 11vw, 10rem) clamp(3rem, 7vw, 6rem);
   }
   .cs-stats__list {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-    gap: 2rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: clamp(2rem, 4vw, 4rem);
   }
   .cs-stats__list li {
     display: grid;
-    gap: 0.5rem;
+    gap: 0.9rem;
+    align-content: start;
+    padding-top: 1.2rem;
+    border-top: 2px solid var(--white);
   }
+  /* each figure rises out of its own line as the band arrives */
   .cs-stats__v {
-    font-size: clamp(3rem, 7vw, 6.5rem);
+    display: block;
+    overflow: clip;
+    overflow-clip-margin: 0.08em;
+    padding-block: 0.06em;
+    font-size: clamp(3.6rem, 9.5vw, 10rem);
     font-weight: 600;
-    letter-spacing: -0.055em;
-    line-height: 0.9;
+    letter-spacing: -0.065em;
+    line-height: 0.84;
+    white-space: nowrap;
+  }
+  /* a worded result ("Свои съёмки") is set smaller and may wrap */
+  .cs-stats__v--long {
+    font-size: clamp(2.4rem, 5.2vw, 5.4rem);
+    line-height: 0.95;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .cs-stats__v > span {
+    display: inline-block;
+    transition: translate 1.1s var(--ease-out) calc(0.15s + var(--i) * 0.12s);
+  }
+  :global(html.js) .cs-stats__list:not(:global(.is-in)) .cs-stats__v > span {
+    translate: 0 115%;
   }
   .cs-stats__l {
-    font-size: 1rem;
+    font-size: clamp(1rem, 1.3vw, 1.25rem);
+    font-weight: 500;
+    max-width: 22ch;
   }
   .cs-stats__note {
     margin-top: 2.5rem;
@@ -279,19 +313,26 @@ const jsonld = graph(
     max-width: 70ch;
     opacity: 0.85;
   }
+  /* task → approach → result: three large statements, each lit as it is read */
   .cs-tar {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: clamp(1.5rem, 3vw, 3rem);
+    border-top: 1px solid var(--line);
   }
   .cs-tar > div {
     display: grid;
-    gap: 0.9rem;
-    align-content: start;
-    padding-top: 1.4rem;
-    border-top: 2px solid var(--fg);
-    font-size: clamp(1.02rem, 1.2vw, 1.15rem);
-    line-height: 1.5;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+    gap: 1rem clamp(1.5rem, 4vw, 4rem);
+    align-items: baseline;
+    padding-block: clamp(1.75rem, 4vw, 3.5rem);
+    border-bottom: 1px solid var(--line);
+    font-size: clamp(1.35rem, 2.5vw, 2.5rem);
+    font-weight: 500;
+    letter-spacing: -0.035em;
+    line-height: 1.14;
+  }
+  .cs-tar > div p {
+    max-width: 30ch;
+    text-wrap: pretty;
   }
   .cs-tar__h {
     color: var(--accent-text);
@@ -306,6 +347,7 @@ const jsonld = graph(
     display: grid;
     gap: 1.2rem;
   }
+  /* frames are shown near their native size: the source photos are small */
   .cs-gal__list {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
@@ -344,8 +386,7 @@ const jsonld = graph(
     margin-top: 1.5rem;
   }
   .cs-next {
-    padding-block: clamp(3rem, 7vw, 6rem);
-    border-top: 1px solid var(--line);
+    padding-block: clamp(4rem, 9vw, 8rem);
   }
   .cs-next__grid {
     display: grid;
@@ -357,11 +398,12 @@ const jsonld = graph(
     display: inline-flex;
     align-items: center;
     gap: 0.4em;
-    margin-top: 0.6rem;
-    font-size: clamp(2.2rem, 5vw, 4.6rem);
+    margin-top: 1.2rem;
+    font-size: clamp(2.6rem, 6.4vw, 7rem);
     font-weight: 600;
-    letter-spacing: -0.045em;
-    line-height: 1;
+    letter-spacing: -0.06em;
+    line-height: 0.92;
+    text-wrap: balance;
   }
   .cs-next__link :global(svg) {
     width: 0.5em;
@@ -374,8 +416,22 @@ const jsonld = graph(
   @media (max-width: 900px) {
     .cs-hero__grid,
     .cs-next__grid,
-    .cs-tar {
+    .cs-tar > div {
       grid-template-columns: minmax(0, 1fr);
+    }
+    .cs-hero__art {
+      translate: none;
+      rotate: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cs-stats__v > span {
+      translate: none !important;
+      transition: none;
+    }
+    .cs-hero__art {
+      translate: none;
+      rotate: none;
     }
   }
 </style>

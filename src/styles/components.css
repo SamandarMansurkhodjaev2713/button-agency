@@ -610,8 +610,16 @@ a.card:hover {
   position: relative;
   z-index: 2;
 }
+/* one stacking level for every block: a later block always paints over an earlier one,
+   including an earlier one that is still held in place */
 main > * {
   position: relative;
+  z-index: 2;
+}
+/* every block paints its own surface, so a section held underneath never shows through the
+   blocks that follow the one covering it (the goals card is the one deliberate window) */
+main > :not([data-enter='card']) {
+  background-color: var(--bg);
 }
 
 /* the held section */
@@ -760,4 +768,21 @@ html.motion-off [data-progress='cover'] {
 }
 .cursor.is-label.is-down .cursor__label {
   scale: 0.86;
+}
+
+/* ── Lit rows: a list that reads itself — the row crossing the middle of the screen is bright,
+   the rest wait in the dark. Needs data-progress="view" on the row. ── */
+.lit {
+  --p: 0.5;
+  --dist: max(calc(var(--p) - 0.5), calc(0.5 - var(--p)));
+  --lit: clamp(0, calc(1.34 - var(--dist) * 4.4), 1);
+  opacity: calc(0.34 + var(--lit) * 0.66);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lit {
+    opacity: 1;
+  }
+}
+html.motion-off .lit {
+  opacity: 1;
 }

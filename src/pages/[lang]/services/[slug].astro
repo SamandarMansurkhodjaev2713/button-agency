@@ -7,6 +7,7 @@ import CaseGrid from '~/components/CaseGrid.astro';
 import FaqSection from '~/components/FaqSection.astro';
 import CtaBand from '~/components/CtaBand.astro';
 import Icon from '~/components/Icon.astro';
+import Ticker from '~/components/Ticker.astro';
 import { locales, lp, type Locale } from '~/i18n/locales';
 import { t } from '~/i18n/ui';
 import { completeSlugs, getCases, getEntry, getIndustries, getServices, gitLastModified, pickBySlugs, renderMarkdown, slugOf } from '~/lib/content';
@@ -52,34 +53,36 @@ const jsonld = graph(
 <Base lang={lang} title={s.title} description={s.description} path={path} jsonld={jsonld} modified={modified} current="services">
   <PageHero lang={lang} crumbs={crumbs} kicker={s.kicker} h1={s.h1} lead={s.lead} cta={d.cta.service} ctaContext={s.navTitle} source={`service-${slug}`}>
     <Facts slot="aside" title={L.facts} items={s.facts} />
+    <Ticker items={s.includes.map((x) => x.title)} />
   </PageHero>
 
-  <section class="sv-inc section" data-section-theme="coal" data-theme="coal" aria-labelledby="inc-title">
-    <div class="wrap">
-      <SecHead title={L.includes} id="inc-title" size="h1" />
-      <ol class="sv-inc__grid" role="list" data-reveal="stagger">
+  <section class="sv-inc section" data-section-theme="coal" data-theme="coal" data-progress="cover" aria-labelledby="inc-title">
+    <div class="wrap sv-inc__grid">
+      <div class="sv-inc__head">
+        <h2 class="h1 sv-inc__h" id="inc-title" data-reveal="up">{L.includes}</h2>
+      </div>
+      <ul class="sv-inc__list" role="list">
         {
-          s.includes.map((x, i) => (
-            <li>
-              <span class="num sv-inc__n">{pad2(i + 1)}</span>
+          s.includes.map((x) => (
+            <li class="lit" data-progress="view">
               <h3 class="sv-inc__t">{x.title}</h3>
               <p class="sv-inc__p">{x.text}</p>
             </li>
           ))
         }
-      </ol>
+      </ul>
     </div>
   </section>
 
-  <section class="sv-fit section" data-section-theme="ink" aria-label={`${L.fit} · ${L.results}`}>
+  <section class="sv-fit section" data-section-theme="red" data-theme="red" data-progress="cover" data-enter="tilt" aria-label={`${L.fit} · ${L.results}`}>
     <div class="wrap sv-fit__grid">
-      <div>
+      <div class="sv-fit__col">
         <h2 class="h2 sv-fit__h" data-reveal="up">{L.fit}</h2>
         <ul class="ticks" role="list" data-reveal="stagger">
           {s.fit.map((x) => <li>{x}</li>)}
         </ul>
       </div>
-      <div>
+      <div class="sv-fit__card" data-theme="ink">
         <h2 class="h2 sv-fit__h" data-reveal="up">{L.results}</h2>
         <ul class="ticks ticks--red" role="list" data-reveal="stagger">
           {s.results.map((x) => <li>{x}</li>)}
@@ -88,16 +91,16 @@ const jsonld = graph(
     </div>
   </section>
 
-  <section class="sv-proc section" data-section-theme="ink" aria-labelledby="proc-title">
+  <section class="sv-proc section" data-section-theme="ink" data-theme="ink" data-progress="cover" data-enter="columns" aria-labelledby="proc-title">
     <div class="wrap">
       <SecHead title={L.process} id="proc-title" size="h1" />
-      <ol class="steps" role="list" data-reveal="stagger">
+      <ol class="sv-steps" role="list" data-progress="view" style={`--n:${s.process.length}`}>
         {
           s.process.map((p, i) => (
-            <li>
-              <span class="num steps__n">{pad2(i + 1)}</span>
-              <h3 class="steps__t">{p.title}</h3>
-              <p class="steps__p">{p.text}</p>
+            <li style={`--k:${i}`}>
+              <span class="num sv-steps__n">{pad2(i + 1)}</span>
+              <h3 class="sv-steps__t">{p.title}</h3>
+              <p class="sv-steps__p">{p.text}</p>
             </li>
           ))
         }
@@ -127,7 +130,7 @@ const jsonld = graph(
     )
   }
 
-  <section class="sv-coop section" data-section-theme="coal" data-theme="coal" aria-labelledby="coop-title">
+  <section class="sv-coop section" data-section-theme="coal" data-theme="coal" data-progress="cover" aria-labelledby="coop-title">
     <div class="wrap">
       <SecHead title={L.cooperation} id="coop-title" size="h1" />
       <ul class="sv-coop__grid" role="list" data-reveal="stagger">
@@ -159,7 +162,7 @@ const jsonld = graph(
     </div>
   </section>
 
-  <FaqSection eyebrow={s.navTitle} title={L.faq} items={s.faq} />
+  <FaqSection eyebrow={s.navTitle} title={L.faq} items={s.faq} enter="sheet" />
 
   {
     related.length > 0 && (
@@ -188,52 +191,138 @@ const jsonld = graph(
 </Base>
 
 <style>
+  /* ── what's included: a sticky heading, and a list that lights up row by row ── */
   .sv-inc__grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1px;
-    background: var(--line);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
-    overflow: hidden;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: clamp(2rem, 6vw, 6rem);
+    align-items: start;
   }
-  .sv-inc__grid > li {
-    background: var(--bg);
-    padding: clamp(1.4rem, 2.6vw, 2.2rem);
+  .sv-inc__head {
+    position: sticky;
+    top: calc(var(--header-h) + 2rem);
+  }
+  .sv-inc__list {
+    border-top: 1px solid var(--line);
+  }
+  .sv-inc__list > li {
+    position: relative;
     display: grid;
-    gap: 0.8rem;
-    align-content: start;
+    gap: 0.9rem;
+    padding-block: clamp(1.5rem, 3vw, 2.5rem);
+    padding-left: clamp(1.5rem, 2.4vw, 2.4rem);
+    border-bottom: 1px solid var(--line);
   }
-  /* no empty cells in the hairline grid: the last item takes the rest of its row */
-  .sv-inc__grid > li:last-child:nth-child(3n + 1) {
-    grid-column: span 3;
-  }
-  .sv-inc__grid > li:last-child:nth-child(3n + 2) {
-    grid-column: span 2;
-  }
-  .sv-inc__n {
-    color: var(--red);
-    font-size: 0.85rem;
+  /* the brand dot switches on with the row */
+  .sv-inc__list > li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: calc(clamp(1.5rem, 3vw, 2.5rem) + 0.55em);
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    background: var(--red-ui);
+    scale: calc(0.35 + var(--lit) * 0.65);
+    box-shadow: 0 0 calc(var(--lit) * 1.2rem) rgb(255 26 80 / 0.7);
   }
   .sv-inc__t {
-    font-size: clamp(1.2rem, 1.7vw, 1.5rem);
-    font-weight: 560;
-    letter-spacing: -0.025em;
-    line-height: 1.12;
+    font-size: clamp(1.6rem, 3vw, 3rem);
+    font-weight: 600;
+    letter-spacing: -0.045em;
+    line-height: 1;
+    text-wrap: balance;
   }
   .sv-inc__p {
     color: var(--muted);
-    font-size: 0.97rem;
+    font-size: clamp(1rem, 1.15vw, 1.12rem);
+    max-width: 52ch;
   }
+
+  /* ── when you need it / what you get: red band, the outcome on an ink card ── */
   .sv-fit__grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: clamp(2.5rem, 6vw, 6rem);
+    gap: clamp(2rem, 5vw, 5rem);
+    align-items: start;
   }
   .sv-fit__h {
     font-size: var(--fs-h2);
     margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
   }
+  .sv-fit__col {
+    padding-top: clamp(1.4rem, 3vw, 2.6rem);
+  }
+  .sv-fit__card {
+    border-radius: var(--radius-lg);
+    padding: clamp(1.4rem, 3vw, 2.6rem);
+    box-shadow: 0 40px 90px -40px rgb(60 0 14 / 0.6);
+  }
+
+  /* ── process: a rail that fills as you scroll, steps switching on one by one ── */
+  .sv-steps {
+    --p: 1;
+    --fill: clamp(0, calc((var(--p) - 0.18) * 2.6), 1);
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    gap: clamp(1.25rem, 2.5vw, 2.5rem);
+    padding-top: clamp(1.6rem, 3vw, 2.4rem);
+  }
+  .sv-steps::before,
+  .sv-steps::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 2px;
+    background: var(--line-strong);
+  }
+  .sv-steps::after {
+    background: var(--red-ui);
+    transform: scaleX(var(--fill));
+    transform-origin: 0 50%;
+    box-shadow: 0 0 1rem rgb(255 26 80 / 0.6);
+  }
+  .sv-steps > li {
+    --on: clamp(0, calc((var(--fill) * var(--n) - var(--k)) * 2.5), 1);
+    position: relative;
+    display: grid;
+    gap: 0.75rem;
+    align-content: start;
+    opacity: calc(0.35 + var(--on) * 0.65);
+  }
+  .sv-steps > li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: calc(clamp(1.6rem, 3vw, 2.4rem) * -1 - 0.3rem);
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--red-ui) calc(var(--on) * 100%), var(--ink-5));
+    box-shadow: 0 0 0 0.3rem var(--bg);
+    z-index: 1;
+  }
+  .sv-steps__n {
+    font-size: clamp(3rem, 6vw, 6.5rem);
+    font-weight: 600;
+    letter-spacing: -0.06em;
+    line-height: 0.86;
+    color: color-mix(in srgb, var(--red-ui) calc(var(--on) * 100%), var(--ink-5));
+  }
+  .sv-steps__t {
+    font-size: clamp(1.2rem, 1.7vw, 1.5rem);
+    font-weight: 560;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+  }
+  .sv-steps__p {
+    color: var(--muted);
+    font-size: 0.97rem;
+  }
+
   .sv-body__grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr);
@@ -243,25 +332,45 @@ const jsonld = graph(
     color: var(--muted);
     padding-top: 0.5rem;
   }
+
+  /* ── terms: cards that lift under the pointer ── */
   .sv-coop__grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-    gap: clamp(1.25rem, 2.5vw, 2.5rem);
+    gap: clamp(0.8rem, 1.4vw, 1.25rem);
   }
   .sv-coop__grid li {
-    padding-top: 1.4rem;
-    border-top: 1px solid var(--line-strong);
     display: grid;
-    gap: 0.7rem;
+    gap: 0.9rem;
     align-content: start;
+    padding: clamp(1.4rem, 2.4vw, 2.2rem);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--line);
+    transition:
+      translate 0.6s var(--ease-out),
+      background-color 0.4s,
+      color 0.4s;
   }
   .sv-coop__t {
-    font-size: clamp(1.2rem, 1.7vw, 1.45rem);
-    font-weight: 560;
-    letter-spacing: -0.025em;
+    font-size: clamp(1.3rem, 2vw, 1.8rem);
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 1.05;
   }
   .sv-coop__p {
     color: var(--muted);
+    transition: color 0.4s;
+  }
+  @media (hover: hover) {
+    .sv-coop__grid li:hover {
+      translate: 0 -0.5rem;
+      background: var(--paper-2);
+      color: var(--ink);
+    }
+    .sv-coop__grid li:hover .sv-coop__p {
+      color: rgb(11 11 13 / 0.7);
+    }
   }
   .sv-ind {
     margin-top: clamp(3rem, 6vw, 5rem);
@@ -271,27 +380,49 @@ const jsonld = graph(
   .sv-ind__l {
     color: var(--muted);
   }
+
   @media (max-width: 960px) {
-    .sv-inc__grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .sv-inc__grid > li:last-child:nth-child(n) {
-      grid-column: auto;
-    }
-    .sv-inc__grid > li:last-child:nth-child(2n + 1) {
-      grid-column: span 2;
-    }
+    .sv-inc__grid,
     .sv-body__grid {
       grid-template-columns: minmax(0, 1fr);
     }
+    .sv-inc__head {
+      position: static;
+    }
+    /* the rail turns vertical */
+    .sv-steps {
+      grid-template-columns: minmax(0, 1fr);
+      padding-top: 0;
+      padding-left: 2rem;
+      gap: clamp(1.75rem, 6vw, 2.5rem);
+    }
+    .sv-steps::before,
+    .sv-steps::after {
+      right: auto;
+      bottom: 0;
+      width: 2px;
+      height: auto;
+    }
+    .sv-steps::after {
+      transform: scaleY(var(--fill));
+      transform-origin: 50% 0;
+    }
+    .sv-steps > li::before {
+      left: calc(-2rem - 0.25rem);
+      top: 0.5rem;
+    }
   }
-  @media (max-width: 640px) {
-    .sv-inc__grid,
+  @media (max-width: 760px) {
     .sv-fit__grid {
       grid-template-columns: minmax(0, 1fr);
     }
-    .sv-inc__grid > li:last-child:nth-child(n) {
-      grid-column: auto;
+    .sv-fit__col {
+      padding-top: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sv-steps > li {
+      opacity: 1;
     }
   }
 </style>

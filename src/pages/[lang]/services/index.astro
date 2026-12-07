@@ -6,6 +6,7 @@ import Goals from '~/components/home/Goals.astro';
 import Process from '~/components/home/Process.astro';
 import FaqSection from '~/components/FaqSection.astro';
 import CtaBand from '~/components/CtaBand.astro';
+import Ticker from '~/components/Ticker.astro';
 import { localeParams, lp, type Locale } from '~/i18n/locales';
 import { t } from '~/i18n/ui';
 import { getServices, slugOf } from '~/lib/content';
@@ -33,7 +34,9 @@ const jsonld = graph(
 ---
 
 <Base lang={lang} title={hub.title} description={hub.description} path="/services/" jsonld={jsonld} current="services">
-  <PageHero lang={lang} crumbs={crumbs} h1={hub.h1} lead={hub.lead} source="services-hub" />
+  <PageHero lang={lang} crumbs={crumbs} h1={hub.h1} lead={hub.lead} source="services-hub">
+    <Ticker items={services.map((s) => s.data.navTitle)} />
+  </PageHero>
   <ServicesList lang={lang} services={services} showHead={false} headingLevel="h2" />
   <Goals lang={lang} services={services} />
   <Process lang={lang} />

@@ -1,0 +1,94 @@
+---
+/**
+ * A band of giant type that drifts on its own and is pushed by the scroll. Decorative: the same
+ * words are in the page as real headings, so it is hidden from assistive tech.
+ */
+interface Props {
+  items: string[];
+}
+const { items } = Astro.props;
+// long enough to fill the widest screen twice over
+const set = items.length < 4 ? [...items, ...items, ...items] : items;
+---
+
+<div class="tk" aria-hidden="true" data-progress="view">
+  <div class="tk__push">
+    <div class="tk__track">
+      {
+        [0, 1].map(() => (
+          <span class="tk__set">
+            {set.map((x) => (
+              <span class="tk__item">
+                {x}
+                <i />
+              </span>
+            ))}
+          </span>
+        ))
+      }
+    </div>
+  </div>
+</div>
+
+<style>
+  .tk {
+    --p: 0.5;
+    overflow: clip;
+    margin-top: clamp(2.5rem, 6vw, 5rem);
+    padding-block: 0.4em;
+    font-size: clamp(3.4rem, 10.5vw, 11rem);
+    user-select: none;
+  }
+  .tk__push {
+    translate: calc((var(--p) - 0.5) * -34vw) 0;
+    will-change: translate;
+  }
+  .tk__track {
+    display: flex;
+    width: max-content;
+    animation: tk-run 46s linear infinite;
+  }
+  .tk__set {
+    display: flex;
+    flex: none;
+  }
+  .tk__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.28em;
+    padding-right: 0.28em;
+    font-weight: 600;
+    letter-spacing: -0.06em;
+    line-height: 1;
+    white-space: nowrap;
+    color: transparent;
+    -webkit-text-stroke: 1.5px rgb(255 255 255 / 0.3);
+  }
+  .tk__item:nth-child(3n + 1) {
+    color: var(--fg);
+    -webkit-text-stroke: 0;
+  }
+  .tk__item i {
+    width: 0.2em;
+    height: 0.2em;
+    flex: none;
+    border-radius: 50%;
+    background: var(--red-ui);
+  }
+  @keyframes tk-run {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tk__track {
+      animation: none;
+    }
+    .tk__push {
+      translate: none;
+    }
+  }
+  :global(html.motion-off) .tk__track {
+    animation: none;
+  }
+</style>
