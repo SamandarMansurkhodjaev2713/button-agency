@@ -13,7 +13,7 @@
           if (!sessionStorage.getItem('button-boot') && !h.classList.contains('motion-off') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
             sessionStorage.setItem('button-boot', '1');
             h.classList.add('boot-on');
-            hold = 1500;
+            hold = 1150;
             setTimeout(function () {
               h.classList.remove('boot-on');
             }, 2500);
