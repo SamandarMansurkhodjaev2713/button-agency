@@ -14,14 +14,10 @@ const title = h.whyTitle.map((l) => {
   n += r.count;
   return r.html;
 });
-// one pictogram per principle, drawn like a legend printed on a keycap:
-// weekly report · own production · business KPI · your accounts
-const glyphs = [
-  '<path d="M6 34V22M16 34V14M26 34V18M36 34V8" />',
-  '<rect x="4" y="12" width="26" height="20" rx="4" /><path d="M30 19l8-5v16l-8-5" /><circle cx="17" cy="22" r="4.5" />',
-  '<path d="M6 34L34 6M14 6h20v20" />',
-  '<circle cx="13" cy="20" r="7" /><path d="M20 20h16M30 20v7M36 20v5" />',
-];
+// Each principle is a working control on the agency's desk rather than a pictogram:
+// week dial (a report every week) · record button (own production) ·
+// two faders, posts down and KPI up · a switch that ends up on the client's side.
+const units = ['dial', 'rec', 'fader', 'switch'] as const;
 ---
 
 <section class="why section" data-section-theme="ink" data-theme="ink" data-progress="cover" aria-labelledby="why-title">
@@ -36,10 +32,28 @@ const glyphs = [
       {
         h.why.map((w, i) => (
           <li class="why__item" style={`--k:${i}`}>
-            <span class="why__key" aria-hidden="true">
-              <span class="why__cap">
-                <svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" set:html={glyphs[i % glyphs.length]} />
-              </span>
+            <span class:list={['why__unit', `u-${units[i % units.length]}`]} aria-hidden="true">
+              {units[i % units.length] === 'dial' && (
+                <>
+                  <span class="u-dial__ticks" />
+                  <span class="u-dial__mark" />
+                  <span class="u-dial__knob"><i /></span>
+                </>
+              )}
+              {units[i % units.length] === 'rec' && (
+                <>
+                  <span class="u-rec__tag"><i />REC</span>
+                  <span class="u-rec__well"><span class="u-rec__btn" /></span>
+                </>
+              )}
+              {units[i % units.length] === 'fader' && (
+                <>
+                  <span class="u-fader__scale" />
+                  <span class="u-fader__track u-fader__track--a"><i /></span>
+                  <span class="u-fader__track u-fader__track--b"><i /></span>
+                </>
+              )}
+              {units[i % units.length] === 'switch' && <span class="u-switch__track"><i /></span>}
             </span>
             <h3 class="why__name">{w.title}</h3>
             <p class="why__text">{w.text}</p>
@@ -89,66 +103,286 @@ const glyphs = [
     display: grid;
     gap: 0.9rem;
     align-content: start;
-    /* keys are typed one after another as the row passes the middle of the screen */
+    /* controls are worked one after another as the row passes the middle of the screen */
     --at: calc(0.22 + var(--k) * 0.17);
     --press: clamp(0, calc(1 - max(var(--p) - var(--at), var(--at) - var(--p)) * 9), 1);
   }
 
-  /* a large physical keycap: a lit top face over a visible side that it sinks into */
-  .why__key {
-    --depth: clamp(0.5rem, 1vw, 0.9rem);
-    --side: #d9d5d8;
-    --top: linear-gradient(180deg, #ffffff 0%, #f1eff1 100%);
-    --ink-c: var(--ink);
+  .why__item {
+    /* 0 → 1 once the item has passed its point on the screen (switches stay on) */
+    --on: clamp(0, calc((var(--p) - var(--at)) * 9 + 0.5), 1);
+    /* slow travel across the whole pass (faders) */
+    --lvl: clamp(0.1, calc((var(--p) - 0.18) * 1.9), 0.92);
+  }
+  @media (hover: hover) {
+    .why__item:hover {
+      --press: 1;
+      --on: 1;
+      --lvl: 0.92;
+    }
+  }
+
+  /* the plate every control is mounted on; children are sized in cqw so the set scales as one */
+  .why__unit {
     position: relative;
     display: block;
     aspect-ratio: 1 / 0.86;
-    margin-bottom: calc(var(--depth) + 1rem);
-    border-radius: 22%;
-    background: var(--side);
+    container-type: size;
+    margin-bottom: 0.5rem;
+    border-radius: clamp(1.1rem, 1.8vw, 1.75rem);
+    background: linear-gradient(180deg, #1c1a1f 0%, #121114 100%);
     box-shadow:
-      0 calc(var(--depth) + 0.4rem) 1.6rem -0.6rem rgb(11 11 13 / calc(0.35 - var(--press) * 0.2)),
-      0 0 0 1px rgb(11 11 13 / 0.08);
-    translate: 0 var(--depth);
-    cursor: default;
+      inset 0 0 0 1px #2a272d,
+      inset 0 1px 0 rgb(255 255 255 / 0.08);
+    overflow: hidden;
   }
-  .why__cap {
+  .why__unit :global(span),
+  .why__unit :global(i) {
     position: absolute;
+    display: block;
+  }
+
+  /* 1 — week dial: seven ticks, the red one is the report; the pointer clicks from day to day */
+  .u-dial__ticks {
+    left: 50%;
+    top: 50%;
+    width: 68cqw;
+    height: 68cqw;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: repeating-conic-gradient(from -1.1deg, #7d7982 0 2.2deg, transparent 2.2deg 51.4286deg);
+    -webkit-mask: radial-gradient(closest-side, transparent 84%, #000 85%);
+    mask: radial-gradient(closest-side, transparent 84%, #000 85%);
+  }
+  .u-dial__mark {
+    left: 50%;
+    top: calc(50% - 35.5cqw);
+    width: 1.8cqw;
+    height: 7.5cqw;
+    margin-left: -0.9cqw;
+    border-radius: 1cqw;
+    background: var(--red-ui);
+    box-shadow: 0 0 calc(var(--press) * 4cqw) rgb(255 26 80 / 0.9);
+  }
+  .u-dial__knob {
+    left: 50%;
+    top: 50%;
+    width: 44cqw;
+    height: 44cqw;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 34% 26%, #ffffff 0%, #efedf0 45%, #c9c5cb 100%);
+    box-shadow:
+      0 3.2cqw 6cqw rgb(0 0 0 / 0.65),
+      0 0 0 0.6cqw #0b0b0d,
+      inset 0 -1.2cqw 2cqw rgb(11 11 13 / 0.16),
+      inset 0 0.4cqw 0.4cqw #fff;
+  }
+  .u-dial__knob i {
     inset: 0;
-    display: grid;
-    place-items: center;
-    border-radius: inherit;
-    background: var(--top);
-    color: var(--ink-c);
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.9),
-      inset 0 -0.35rem 0.8rem rgb(11 11 13 / 0.05),
-      0 0 0 1px rgb(11 11 13 / 0.06);
-    translate: 0 calc(var(--depth) * (var(--press) - 1));
-    transition: translate 0.18s var(--ease-out);
+    border-radius: 50%;
+    rotate: calc(var(--p) * 720deg);
+    rotate: calc(round(down, var(--p) * 14, 1) * 51.4286deg);
+    transition: rotate 0.5s var(--ease-press);
   }
-  .why__cap svg {
-    width: 32%;
-    height: auto;
-  }
-  .why__item:first-child .why__key {
-    --side: var(--red-deep);
-    --top: radial-gradient(120% 120% at 30% 15%, #ff3d6a 0%, var(--red) 45%, var(--red-ui) 100%);
-    --ink-c: var(--white);
-  }
-  .why__item:first-child .why__cap {
-    box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.35),
-      inset 0 -0.35rem 0.8rem rgb(80 0 20 / 0.25);
+  .u-dial__knob i::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 9%;
+    width: 2.6cqw;
+    height: 9.5cqw;
+    margin-left: -1.3cqw;
+    border-radius: 2cqw;
+    background: var(--ink);
   }
   @media (hover: hover) {
-    .why__key:hover .why__cap {
-      translate: 0 0;
+    .why__item:hover .u-dial__knob i {
+      rotate: 360deg;
+      transition-duration: 0.9s;
     }
   }
-  .why__key:active .why__cap {
-    translate: 0 0;
-    transition-duration: 0.06s;
+
+  /* 2 — record button inside a viewfinder */
+  .u-rec::before {
+    content: '';
+    position: absolute;
+    inset: 8cqw;
+    --c: rgb(255 255 255 / 0.5);
+    --l: max(1px, 0.5cqw);
+    background:
+      linear-gradient(var(--c), var(--c)) 0 0 / 7cqw var(--l),
+      linear-gradient(var(--c), var(--c)) 0 0 / var(--l) 7cqw,
+      linear-gradient(var(--c), var(--c)) 100% 0 / 7cqw var(--l),
+      linear-gradient(var(--c), var(--c)) 100% 0 / var(--l) 7cqw,
+      linear-gradient(var(--c), var(--c)) 0 100% / 7cqw var(--l),
+      linear-gradient(var(--c), var(--c)) 0 100% / var(--l) 7cqw,
+      linear-gradient(var(--c), var(--c)) 100% 100% / 7cqw var(--l),
+      linear-gradient(var(--c), var(--c)) 100% 100% / var(--l) 7cqw;
+    background-repeat: no-repeat;
+  }
+  .u-rec__tag {
+    left: 13cqw;
+    top: 12cqw;
+    display: flex !important;
+    align-items: center;
+    gap: 1.6cqw;
+    font-size: max(0.6rem, 4.6cqw);
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    line-height: 1;
+    color: var(--paper-2);
+  }
+  .u-rec__tag i {
+    position: static;
+    width: 2.6cqw;
+    height: 2.6cqw;
+    border-radius: 50%;
+    background: var(--red-ui);
+    animation: why-rec 1.4s steps(2, jump-none) infinite;
+  }
+  @keyframes why-rec {
+    to {
+      opacity: 0.15;
+    }
+  }
+  .u-rec__well {
+    left: 50%;
+    top: 52%;
+    width: 50cqw;
+    height: 50cqw;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: #08080a;
+    box-shadow:
+      inset 0 1.6cqw 3cqw rgb(0 0 0 / 0.9),
+      0 0 0 0.5cqw #2a272d,
+      0 0.6cqw 0 0.5cqw rgb(255 255 255 / 0.05);
+  }
+  .u-rec__btn {
+    inset: 5cqw;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 28%, #ff7d9a 0%, var(--red-ui) 45%, var(--red-deep) 100%);
+    box-shadow:
+      inset 0 -1.6cqw 2.6cqw rgb(60 0 14 / 0.5),
+      inset 0 0.5cqw 0.6cqw rgb(255 255 255 / 0.4),
+      0 calc(2.4cqw * (1 - var(--press))) calc(3cqw * (1 - var(--press))) rgb(0 0 0 / 0.7),
+      0 0 calc(var(--press) * 10cqw) rgb(255 26 80 / calc(var(--press) * 0.75));
+    scale: calc(1 - var(--press) * 0.07);
+    transition: scale 0.25s var(--ease-press);
+  }
+
+  /* 3 — two faders: posts go down, business KPI goes up */
+  .u-fader__scale {
+    left: 50%;
+    top: 14cqw;
+    width: 7cqw;
+    height: 58cqw;
+    margin-left: -3.5cqw;
+    background: linear-gradient(180deg, var(--red-ui) 0 27%, #5a565f 27%);
+    --t: max(1px, 0.5cqw);
+    -webkit-mask: repeating-linear-gradient(180deg, #000 0 var(--t), transparent var(--t) 4.79cqw);
+    mask: repeating-linear-gradient(180deg, #000 0 var(--t), transparent var(--t) 4.79cqw);
+  }
+  .u-fader__track {
+    top: 14cqw;
+    width: 2.4cqw;
+    height: 58cqw;
+    border-radius: 2cqw;
+    background: #08080a;
+    box-shadow:
+      inset 0 0.6cqw 1cqw rgb(0 0 0 / 0.9),
+      0 0 0 max(1px, 0.3cqw) #2a272d;
+  }
+  .u-fader__track--a {
+    left: 27cqw;
+    --v: calc(1 - var(--lvl));
+  }
+  .u-fader__track--b {
+    left: 70.6cqw;
+    --v: var(--lvl);
+  }
+  .u-fader__track i {
+    left: 50%;
+    top: calc((1 - var(--v)) * 48cqw);
+    width: 19cqw;
+    height: 10cqw;
+    margin-left: -9.5cqw;
+    border-radius: 2cqw;
+    background: linear-gradient(180deg, #6d6972 0%, #4a4750 100%);
+    box-shadow:
+      0 2cqw 3.5cqw rgb(0 0 0 / 0.65),
+      inset 0 0.4cqw 0.3cqw rgb(255 255 255 / 0.22);
+    transition: top 0.35s var(--ease-out);
+  }
+  .u-fader__track i::before {
+    content: '';
+    position: absolute;
+    inset: 46% 12% auto;
+    height: max(1px, 0.8cqw);
+    border-radius: 1cqw;
+    background: #1f1d22;
+  }
+  .u-fader__track--b i {
+    background: linear-gradient(180deg, #ffffff 0%, #dedbe0 100%);
+    box-shadow:
+      0 2cqw 3.5cqw rgb(0 0 0 / 0.65),
+      inset 0 0.4cqw 0.3cqw #fff;
+  }
+  .u-fader__track--b i::before {
+    background: var(--red-ui);
+  }
+
+  /* 4 — the switch that ends up on your side */
+  .u-switch__track {
+    left: 50%;
+    top: 50%;
+    width: 56cqw;
+    height: 30cqw;
+    translate: -50% -50%;
+    border-radius: 99cqw;
+    background: color-mix(in srgb, var(--red-ui) calc(var(--on) * 100%), #26242a);
+    box-shadow:
+      inset 0 1.2cqw 2.4cqw rgb(0 0 0 / 0.55),
+      0 0 0 max(1px, 0.4cqw) #2e2b31,
+      0 0 calc(var(--on) * 9cqw) rgb(255 26 80 / calc(var(--on) * 0.45));
+    transition: background-color 0.35s;
+  }
+  /* legends under the thumb: I on the left, O on the right */
+  .u-switch__track::before,
+  .u-switch__track::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    translate: 0 -50%;
+  }
+  .u-switch__track::before {
+    left: 13.4cqw;
+    width: max(1.5px, 0.9cqw);
+    height: 8cqw;
+    border-radius: 1cqw;
+    background: var(--white);
+  }
+  .u-switch__track::after {
+    right: 9.6cqw;
+    width: 8cqw;
+    height: 8cqw;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 max(1.5px, 0.9cqw) #6d6972;
+  }
+  .u-switch__track i {
+    left: 3cqw;
+    top: 3cqw;
+    z-index: 1;
+    width: 24cqw;
+    height: 24cqw;
+    border-radius: 50%;
+    background: radial-gradient(circle at 34% 26%, #ffffff 0%, #efedf0 50%, #cfcbd1 100%);
+    box-shadow:
+      0 1.6cqw 3cqw rgb(0 0 0 / 0.55),
+      inset 0 -0.8cqw 1.4cqw rgb(11 11 13 / 0.14);
+    translate: calc(var(--on) * 26cqw) 0;
+    transition: translate 0.4s var(--ease-press);
   }
   .why__name {
     font-size: clamp(1.35rem, 2vw, 2rem);
@@ -170,6 +404,11 @@ const glyphs = [
     }
   }
   @media (max-width: 560px) {
+    /* two rows on a phone: everything has to happen before the section is covered */
+    .why__item {
+      --at: calc(0.26 + var(--k) * 0.075);
+      --lvl: clamp(0.1, calc((var(--p) - 0.12) * 2.6), 0.92);
+    }
     .why__list {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       column-gap: 1rem;
@@ -188,6 +427,14 @@ const glyphs = [
     }
     .why__item {
       --press: 0;
+      --on: 1;
+      --lvl: 0.92;
+    }
+    .u-dial__knob i {
+      rotate: 0deg;
+    }
+    .u-rec__tag i {
+      animation: none;
     }
   }
 </style>

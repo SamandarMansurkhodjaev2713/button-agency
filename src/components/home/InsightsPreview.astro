@@ -35,7 +35,7 @@ const items = insights.slice(0, 4).map((e) => {
           <li class="ip__row" data-reveal="up">
             <a class="ip__link" href={lp(lang, `/insights/${slug}/`)} data-cursor={d.cta.read}>
               <span class="ip__thumb">
-                <InsightCover cover={e.data.cover} />
+                <InsightCover cover={e.data.cover} label={e.data.category} />
               </span>
               <span class="ip__meta">
                 <span class="ip__cat">{e.data.category}</span>

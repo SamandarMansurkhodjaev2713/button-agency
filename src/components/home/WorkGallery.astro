@@ -256,7 +256,8 @@ const h = d.home;
       background: var(--bg);
       transform: scale(calc(1 - var(--q) * 0.08));
       transform-origin: 50% 0;
-      opacity: calc(1 - var(--q) * 0.55);
+      /* dimmed, not faded: a see-through card would show the deck under it */
+      filter: brightness(calc(1 - var(--q) * 0.55));
     }
     .wg__item :global(.case-card__body) {
       opacity: 1;
@@ -276,6 +277,7 @@ const h = d.home;
     .wg__item {
       transform: none !important;
       opacity: 1 !important;
+      filter: none !important;
     }
   }
 </style>

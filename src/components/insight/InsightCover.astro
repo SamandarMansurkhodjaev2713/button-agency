@@ -1,7 +1,8 @@
 ---
 /**
- * Generative typographic covers for articles — no stock photos. Each `cover` value is a small
- * visual metaphor drawn in SVG so it stays sharp, tiny and theme-aware.
+ * Article cover — set in type, no pictures and no abstract shapes. The article's own category
+ * is repeated three times at poster size; the middle line is solid, the others are outlined,
+ * and each `cover` value shifts the lines differently so neighbouring covers never match.
  */
 interface Props {
   cover: 'grid' | 'orbit' | 'stack' | 'wave';
@@ -9,157 +10,85 @@ interface Props {
   vt?: string;
   size?: 'card' | 'hero';
 }
-const { cover, label, vt, size = 'card' } = Astro.props;
-const grid = Array.from({ length: 7 * 5 }, (_, i) => ({ x: (i % 7) * 50 + 50, y: Math.floor(i / 7) * 50 + 50, i }));
-const waves = Array.from({ length: 9 }, (_, i) => i);
+const { cover, label = 'BUTTON', vt, size = 'card' } = Astro.props;
+const shifts = { grid: [-6, -34, -18], orbit: [-30, -4, -44], stack: [-16, -46, -2], wave: [-42, -14, -30] }[cover];
 ---
 
-<div class:list={['cover', `cover--${cover}`, `cover--${size}`]} aria-hidden="true" style={vt ? `view-transition-name:${vt}` : undefined}>
-  <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
-    {
-      cover === 'grid' && (
-        <g>
-          {grid.map((d) => (
-            <circle cx={d.x} cy={d.y} r={d.i === 23 ? 15 : 3.2} class={d.i === 23 ? 'hot' : 'dot'} style={`--i:${d.i}`} />
-          ))}
-          <circle cx="150" cy="50" r="15" fill="none" class="ring" />
-        </g>
-      )
-    }
-    {
-      cover === 'orbit' && (
-        <g fill="none">
-          {[40, 80, 120, 160].map((r) => (
-            <circle cx="200" cy="150" r={r} class="line" />
-          ))}
-          <g class="spin">
-            <circle cx="320" cy="150" r="12" class="hot" />
-          </g>
-        </g>
-      )
-    }
-    {
-      cover === 'stack' && (
-        <g>
-          {[0, 1, 2, 3, 4].map((i) => (
-            <rect x={70 + i * 8} y={60 + i * 38} width={260 - i * 16} height="26" rx="13" class={i === 4 ? 'hot' : 'bar'} style={`--i:${i}`} />
-          ))}
-        </g>
-      )
-    }
-    {
-      cover === 'wave' && (
-        <g fill="none">
-          {waves.map((i) => (
-            <path
-              d={`M-20 ${80 + i * 18} C 80 ${40 + i * 18}, 160 ${140 + i * 18}, 220 ${90 + i * 18} S 360 ${50 + i * 18}, 420 ${100 + i * 18}`}
-              class={i === 4 ? 'hotline' : 'line'}
-              style={`--i:${i}`}
-            />
-          ))}
-        </g>
-      )
-    }
-  </svg>
-  {label && <span class="cover__label">{label}</span>}
+<div class:list={['cover', `cover--${size}`]} aria-hidden="true" style={vt ? `view-transition-name:${vt}` : undefined}>
+  <div class="cover__lines">
+    {shifts.map((x, i) => (
+      <span class:list={['cover__line', i === 1 && 'cover__line--solid']} style={`--x:${x}`}>
+        {label}
+        <i />
+        {label}
+        <i />
+        {label}
+      </span>
+    ))}
+  </div>
 </div>
 
 <style>
   .cover {
     position: relative;
+    container-type: size;
     aspect-ratio: 4 / 3;
-    border-radius: var(--radius-lg);
     overflow: hidden;
+    border-radius: var(--radius-lg);
     background: var(--ink-3);
-    color: var(--paper);
     box-shadow: inset 0 0 0 1px var(--ink-5);
+    color: var(--paper-2);
     isolation: isolate;
-    /* skip rendering (and the SVG animations, which run on the main thread) while off-screen */
     content-visibility: auto;
   }
   .cover--hero {
     aspect-ratio: 16 / 9;
   }
-  .cover svg {
+  .cover__lines {
+    --fs: min(27cqw, 31cqh);
     position: absolute;
     inset: 0;
-    width: 100%;
-    height: 100%;
+    display: grid;
+    align-content: center;
+    font-size: var(--fs);
+    font-weight: 600;
+    letter-spacing: -0.06em;
+    line-height: 0.92;
+    white-space: nowrap;
   }
-  .cover__label {
-    position: absolute;
-    left: 1.2rem;
-    bottom: 1.1rem;
-    font-size: 0.82rem;
-    opacity: 0.8;
+  .cover__line {
+    display: flex;
+    align-items: center;
+    gap: 0.22em;
+    width: max-content;
+    color: transparent;
+    -webkit-text-stroke: max(1px, 0.012em) rgb(247 246 247 / 0.5);
+    translate: calc(var(--x) * 1cqw) 0;
+    transition: translate 1.1s var(--ease-out);
   }
-  .dot {
-    fill: rgb(255 255 255 / 0.32);
+  .cover__line--solid {
+    color: var(--paper-2);
+    -webkit-text-stroke: 0;
   }
-  .bar {
-    fill: rgb(255 255 255 / 0.1);
-    stroke: rgb(255 255 255 / 0.3);
+  .cover__line i {
+    flex: none;
+    width: 0.2em;
+    height: 0.2em;
+    border-radius: 50%;
+    background: var(--red-ui);
   }
-  .line {
-    stroke: rgb(255 255 255 / 0.3);
-    stroke-width: 1;
-  }
-  .hot {
-    fill: var(--red);
-  }
-  .hotline {
-    stroke: var(--red);
-    stroke-width: 2.5;
-  }
-  .ring {
-    stroke: var(--red);
-    stroke-width: 1;
-    transform-box: fill-box;
-    transform-origin: center;
-  }
-  .spin {
-    transform-origin: 200px 150px;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    :global(html:not(.motion-off)) .cover--orbit .spin {
-      animation: orbit 14s linear infinite;
+  /* the lines slide against each other when the card is pointed at */
+  @media (hover: hover) {
+    :global(a:hover) .cover__line {
+      translate: calc((var(--x) - 9) * 1cqw) 0;
     }
-    :global(html:not(.motion-off)) .cover--grid .ring {
-      animation: ping 2.6s var(--ease-out) infinite;
-    }
-    :global(html:not(.motion-off)) .cover--wave .line,
-    :global(html:not(.motion-off)) .cover--wave .hotline {
-      animation: drift 7s ease-in-out infinite alternate;
-      animation-delay: calc(var(--i) * -0.4s);
-    }
-    :global(html:not(.motion-off)) .cover--stack .bar,
-    :global(html:not(.motion-off)) .cover--stack .hot {
-      transition: transform 0.8s var(--ease-out);
-      transition-delay: calc(var(--i) * 0.05s);
-    }
-    :global(a:hover) .cover--stack .bar,
-    :global(a:hover) .cover--stack .hot {
-      transform: translateX(calc((var(--i) - 2) * 6px));
+    :global(a:hover) .cover__line--solid {
+      translate: calc((var(--x) + 9) * 1cqw) 0;
     }
   }
-  @keyframes orbit {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-  @keyframes ping {
-    0% {
-      transform: scale(1);
-      opacity: 1;
-    }
-    100% {
-      transform: scale(3.2);
-      opacity: 0;
-    }
-  }
-  @keyframes drift {
-    to {
-      transform: translateY(14px);
+  @media (prefers-reduced-motion: reduce) {
+    .cover__line {
+      transition: none;
     }
   }
 </style>

@@ -22,7 +22,7 @@ const c = entry.data;
 
 <a class:list={['case-card', `case-card--${layout}`]} href={lp(lang, `/work/${slug}/`)} data-cursor={d.cta.open} data-tags={`${c.industry} ${c.services.join(' ')}`}>
   <div class="case-card__media">
-    <CaseArt art={c.art} client={c.client} metric={c.metric} stats={c.stats} logo={c.logo} image={c.image} vt={`case-${slug}`} />
+    <CaseArt art={c.art} client={c.client} metric={c.metric} stats={c.stats} logo={c.logo} image={c.image} lang={lang} services={c.services} category={c.category} vt={`case-${slug}`} />
   </div>
   <div class="case-card__body">
     <div>

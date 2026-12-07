@@ -81,7 +81,7 @@ const jsonld = graph(
         <h1 class="ar-title intro" id="page-title" set:html={h1.html} />
         <p class="ar-lead intro-up" style="--d:.45s">{a.lead}</p>
         <div class="ar-cover intro-fade" style="--d:.3s">
-          <InsightCover cover={a.cover} size="hero" vt={`ins-${slug}`} />
+          <InsightCover cover={a.cover} label={a.category} size="hero" vt={`ins-${slug}`} />
         </div>
       </div>
     </header>

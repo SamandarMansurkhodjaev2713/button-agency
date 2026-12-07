@@ -1,18 +1,20 @@
 ---
 /**
- * Case cover — one poster system in the site's own palette (ink, coal, red, white), built only
- * from the case's published data. Every poster has one graphic gesture that *is* the result:
+ * Case cover — an artefact from the client's own world, typeset with the case's published facts.
+ * No pictograms and no charts: each cover is one object you could hold or stand in front of.
  *
- *   tenge      the real campaign photo, duotoned red; the pointer develops it back into colour
- *   bank       100 dots = 100 leads, the converted ones are red (11,2 % → 11 and a fifth)
- *   cinema     a projector beam thrown from the client's logo: from a point (0) to a full screen
- *   dreamland  a skyline that climbs like a bar chart, windows switching on
- *   west       a play button with views rippling out of it
+ *   tenge      the LED wall itself: the real campaign photo behind a pixel grid, a lens shows it clean
+ *   bank       security printing: guilloche rosettes of a banknote, the result as its denomination
+ *   cinema     closing credits rolling on a dark screen
+ *   dreamland  an apartment floor plan; rooms are named after the results
+ *   west       a till receipt printed for the table
  *
- * Motion runs only while the cover is on screen; layers follow the pointer on desktop.
+ * Every word and figure comes from the case entry (client, services, stats); nothing is invented.
  * Purely decorative: aria-hidden (the same facts are in the card text).
  */
-import { url } from '~/i18n/locales';
+import { url, type Locale } from '~/i18n/locales';
+import { company } from '~/config/site';
+import { getServices, slugOf } from '~/lib/content';
 
 type Stat = { value: string; label: string };
 interface Props {
@@ -24,704 +26,972 @@ interface Props {
   image?: string;
   variant?: 'card' | 'hero';
   vt?: string;
+  lang?: Locale;
+  services?: string[];
+  category?: string;
 }
-const { art, client, metric, stats = [], logo, image, variant = 'card', vt } = Astro.props;
-const second = stats.find((s) => s.value !== metric.value);
+const { art, client, metric, stats = [], logo, image, variant = 'card', vt, lang = 'ru', services = [], category } = Astro.props;
+const T = {
+  ru: { client: 'Клиент', agency: 'Агентство', total: 'Итого' },
+  uz: { client: 'Mijoz', agency: 'Agentlik', total: 'Jami' },
+  en: { client: 'Client', agency: 'Agency', total: 'Total' },
+}[lang];
+const allServices = services.length ? await getServices(lang) : [];
+const svc = services.map((s) => allServices.find((e) => slugOf(e) === s)?.data.navTitle).filter((x): x is string => !!x);
+const rest = stats.filter((s) => s.value !== metric.value);
+const city = company.address.city[lang];
+const eager = variant === 'hero';
 
 // "0 → 33k" → pre "0 →", main "33k" · "11,2%" → main "11,2", sup "%" · "1 млн" → main "1", sup "млн"
 const m = metric.value.match(/^(.*→\s*)?(\d[\d.,]*)([A-Za-zА-Яа-яЁё]?)(.*)$/);
 const pre = m?.[1]?.trim() ?? '';
 const main = m ? m[2] + m[3] : metric.value;
 const sup = m ? m[4].trim() : '';
-// optical width of the figure in em → font size that fills the poster width
-const wordSup = sup.length > 1;
-const units =
-  [...main].reduce((w, ch) => w + (/[.,]/.test(ch) ? 0.28 : ch === '1' ? 0.46 : 0.62), 0) +
-  (sup ? (wordSup ? 0.42 * 0.62 * sup.length : 0.32) : 0) +
-  (pre ? 0.3 * 0.55 * pre.length + 0.05 : 0);
-const fs = Math.min(60, 80 / Math.max(units, 0.8)).toFixed(1);
 
-// bank — the share of converted leads, straight from the metric ("11,2%" → 11 dots and a fifth)
-const pct = art === 'bank' ? Math.min(100, parseFloat(main.replace(',', '.')) || 0) : 0;
-const dots = Array.from({ length: 100 }, (_, i) => {
-  const fill = Math.max(0, Math.min(1, pct - i));
-  return { x: 5 + (i % 10) * 10, y: 5 + Math.floor(i / 10) * 10, r: fill ? 3.7 * Math.sqrt(fill) : 3.7, hot: fill > 0, i };
-});
+// bank — guilloche: a wavy ring r = a + b·cos(nθ); m rotated copies of it weave the band
+const ringPath = (a: number, b: number, n: number, steps = 14) => {
+  const N = n * steps;
+  let d = '';
+  for (let i = 0; i < N; i++) {
+    const t = (i / N) * Math.PI * 2;
+    const r = a + b * Math.cos(n * t);
+    d += `${i ? 'L' : 'M'}${(r * Math.cos(t)).toFixed(2)} ${(r * Math.sin(t)).toFixed(2)}`;
+  }
+  return d + 'Z';
+};
+const rings = [
+  { a: 40, b: 7.5, n: 12, m: 10 },
+  { a: 26, b: 6, n: 10, m: 8 },
+  { a: 13.5, b: 5.5, n: 8, m: 8 },
+].map((r, i) => ({ ...r, i, d: ringPath(r.a, r.b, r.n), turns: Array.from({ length: r.m }, (_, j) => (j * 360) / (r.n * r.m)) }));
+const wave = (() => {
+  let d = '';
+  for (let i = 0; i <= 96; i++) d += `${i ? 'L' : 'M'}${(i * 2.5 - 20).toFixed(1)} ${(6 * Math.sin((i / 8) * Math.PI)).toFixed(2)}`;
+  return d;
+})();
 
-// dreamland — five towers, left to right: x and width in window columns, height as a share of the free space
-const towers = [
-  { x: -3, n: 5, k: 0.42, kw: 0.5, far: 0 },
-  { x: 17, n: 7, k: 0.66, kw: 0.95, far: 0 },
-  { x: 43.5, n: 5, k: 0.5, kw: 0.68, far: 0 },
-  { x: 63.5, n: 8, k: 0.84, kw: 0.7, far: 1 },
-  { x: 93, n: 6, k: 1, kw: 1, far: 1 },
-];
+// west — a barcode drawn from the letters of the client's name (decoration, carries no data)
+const bars = (() => {
+  const seed = [...`${client}${client}${client}BUTTON`].map((c) => c.charCodeAt(0));
+  let x = 0;
+  const out: string[] = [];
+  for (const c of seed) {
+    const w = 0.7 + (c % 4) * 0.55;
+    const gap = 0.6 + ((c >> 2) % 3) * 0.5;
+    if (x + w > 100) break;
+    out.push(`#111 ${x.toFixed(2)}% ${(x + w).toFixed(2)}%, #0000 ${(x + w).toFixed(2)}% ${(x + w + gap).toFixed(2)}%`);
+    x += w + gap;
+  }
+  return `linear-gradient(90deg, ${out.join(', ')}, #0000 0)`;
+})();
+
+// dreamland — three rooms of the plan take the first three results
+const rooms = [metric, ...rest].slice(0, 3);
 ---
 
-<div
-  class:list={['art', `art--${art}`, `art--${variant}`]}
-  aria-hidden="true"
-  data-art
-  style={`--fs:${fs};${vt ? `view-transition-name:${vt}` : ''}`}
->
+<div class:list={['art', `art--${art}`, `art--${variant}`]} aria-hidden="true" data-art style={vt ? `view-transition-name:${vt}` : undefined}>
   {
     art === 'tenge' && (
-      <div class="art__layer art__l1 art__photo-wrap">
-        <img
-          class="art__photo art__photo--mono"
-          src={url(image ?? '/assets/cases/tenge-3d-detail.webp')}
-          alt=""
-          loading={variant === 'hero' ? 'eager' : 'lazy'}
-          fetchpriority={variant === 'hero' ? 'high' : undefined}
-          decoding="async"
-          width="607"
-          height="505"
-        />
-        <span class="art__duo" />
-        <img class="art__photo art__photo--true" src={url(image ?? '/assets/cases/tenge-3d-detail.webp')} alt="" loading="lazy" decoding="async" width="607" height="505" />
-        <span class="art__shade" />
-      </div>
+      <>
+        <div class="tg__wall">
+          <img class="tg__img" src={url(image ?? '/assets/cases/tenge-3d-detail.webp')} alt="" loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : undefined} decoding="async" width="607" height="505" />
+        </div>
+        <div class="tg__grid" />
+        <div class="tg__scan" />
+        <div class="tg__cap">
+          <span class="tg__value">{metric.value}</span>
+          <span class="tg__label">{metric.label}</span>
+        </div>
+        <span class="tg__client">{client}</span>
+      </>
     )
   }
+
   {
     art === 'bank' && (
-      <div class="art__layer art__l2">
-        <div class="art__fig art__matrix">
-          <svg viewBox="0 0 100 100">
-            {dots.map((d) => (
-              <circle class:list={[d.hot && 'hot']} cx={d.x} cy={d.y} r={d.r.toFixed(2)} style={d.hot ? `--i:${d.i}` : undefined} />
+      <>
+        <svg class="bk__rosette" viewBox="-50 -50 100 100" fill="none">
+          <defs>
+            {rings.map((r) => (
+              <path id={`bk-ring-${r.i}`} d={r.d} />
             ))}
-          </svg>
+          </defs>
+          {rings.map((r) => (
+            <g class={`bk__ring bk__ring--${r.i}`}>
+              {r.turns.map((deg) => (
+                <use href={`#bk-ring-${r.i}`} transform={`rotate(${deg.toFixed(3)})`} />
+              ))}
+            </g>
+          ))}
+          <circle r="5.2" class="bk__eye" />
+        </svg>
+        <svg class="bk__band" viewBox="0 -9 200 18" preserveAspectRatio="none" fill="none">
+          <defs>
+            <path id="bk-wave" d={wave} />
+          </defs>
+          {Array.from({ length: 9 }, (_, j) => (
+            <use href="#bk-wave" transform={`translate(${(j * 40) / 9} 0)`} />
+          ))}
+        </svg>
+        <div class="bk__head">
+          {logo && (
+            <span class="bk__seal">
+              <img src={url(logo)} alt="" loading="lazy" decoding="async" width="400" height="250" />
+            </span>
+          )}
+          <span class="bk__client">{client}</span>
         </div>
-      </div>
+        <p class="bk__micro">{Array.from({ length: 6 }, () => `${client} · ${stats.map((s) => s.value).join(' · ')} · `).join('')}</p>
+        <div class="bk__denom">
+          <span class="bk__label">{metric.label}</span>
+          <span class="bk__value num">
+            {main}
+            {sup && <sup>{sup}</sup>}
+          </span>
+        </div>
+        <ul class="bk__fields">
+          {rest.slice(0, 2).map((s) => (
+            <li>
+              <b class="num">{s.value}</b>
+              <span>{s.label}</span>
+            </li>
+          ))}
+        </ul>
+      </>
     )
   }
+
   {
     art === 'cinema' && (
-      <div class="art__layer art__beam-wrap">
-        <span class="art__beam" />
-      </div>
+      <>
+        <div class="cr__roll">
+          {[0, 1].map(() => (
+            <div class="cr__block">
+              <p class="cr__title">{client}</p>
+              <dl class="cr__list">
+                {svc.map((s) => (
+                  <div>
+                    <dt>{s}</dt>
+                    <dd>BUTTON</dd>
+                  </div>
+                ))}
+                <div>
+                  <dt>{T.client}</dt>
+                  <dd>{client}</dd>
+                </div>
+              </dl>
+              <p class="cr__big num">
+                {pre && <span>{pre} </span>}
+                {main}
+                {sup}
+              </p>
+              <p class="cr__sub">{metric.label}</p>
+              {rest.slice(0, 2).map((s) => (
+                <p class="cr__line">
+                  <b class="num">{s.value}</b> {s.label}
+                </p>
+              ))}
+              <span class="cr__end" />
+            </div>
+          ))}
+        </div>
+        <div class="cr__gate" />
+      </>
     )
   }
+
   {
     art === 'dreamland' && (
-      <div class="art__layer art__l2 art__city">
-        {towers.map((t, i) => (
-          <span class:list={['art__tower', t.far && 'art__tower--far']} style={`--x:${t.x};--n:${t.n};--k:${t.k};--kw:${t.kw};--i:${i}`}>
-            <i />
-            <b />
-          </span>
-        ))}
-      </div>
-    )
-  }
-  {
-    art === 'west' && (
-      <div class="art__layer art__l2">
-        <div class="art__fig art__play">
-          {[0, 1, 2].map((i) => (
-            <span class="art__ring" style={`--i:${i}`} />
-          ))}
-          <svg viewBox="0 0 100 100">
-            <path d="M33 21 L83 50 L33 79 Z" />
+      <div class="fp">
+        <div class="fp__plan">
+          <svg viewBox="0 0 120 88" fill="none" stroke="currentColor">
+            <g class="fp__dim" stroke-width="0.35">
+              <path pathLength="1" d="M10 5H110M10 2.5V7.5M64 2.5V7.5M110 2.5V7.5M8.6 6.4l2.8-2.8M62.6 6.4l2.8-2.8M108.6 6.4l2.8-2.8" />
+              <path pathLength="1" d="M116 12V84M113.5 12H118.5M113.5 52H118.5M113.5 84H118.5M114.6 13.4l2.8-2.8M114.6 53.4l2.8-2.8M114.6 85.4l2.8-2.8" />
+            </g>
+            <g class="fp__wall" stroke-width="2.4" stroke-linecap="square">
+              <path pathLength="1" d="M30 84H10V12H110V84H44" />
+            </g>
+            <g class="fp__inner" stroke-width="1.5" stroke-linecap="square">
+              <path pathLength="1" d="M64 12V26M64 38V62M64 74V84" />
+              <path pathLength="1" d="M64 52H110" />
+            </g>
+            <g class="fp__thin" stroke-width="0.4">
+              <path pathLength="1" d="M30 84V70A14 14 0 0 1 44 84" />
+              <path pathLength="1" d="M64 26H76A12 12 0 0 1 64 38" />
+              <path pathLength="1" d="M64 62H76A12 12 0 0 1 64 74" />
+              <path pathLength="1" d="M20 10.8H48M20 13.2H48M74 10.8H100M74 13.2H100M108.8 60H111.2M108.8 76H111.2M108.8 60V76M111.2 60V76" />
+              <path pathLength="1" d="M2 56H10M2 56V84H10M2 63H10M2 70H10M2 77H10" />
+            </g>
           </svg>
+          {rooms.map((r, i) => (
+            <p class:list={['fp__room', `fp__room--${i}`]}>
+              <b class="num">{r.value}</b>
+              <span>{r.label}</span>
+            </p>
+          ))}
+        </div>
+        <div class="fp__stamp">
+          {logo && <img src={url(logo)} alt="" loading="lazy" decoding="async" width="400" height="250" />}
+          <span>{category ?? client}</span>
         </div>
       </div>
     )
   }
 
-  <div class="art__content">
-    <div class="art__head">
-      <span class="art__id">
-        {
-          logo && (
-            <span class="art__avatar">
-              <img src={url(logo)} alt="" width="400" height="250" loading="lazy" decoding="async" />
-            </span>
-          )
-        }
-        <span class="art__client">{client}</span>
-      </span>
-      {
-        second && (
-          <span class="art__second">
-            <b class="num">{second.value}</b>
-            <small>{second.label}</small>
-          </span>
-        )
-      }
-    </div>
-    <div class="art__foot">
-      <span class="art__label">{metric.label}</span>
-      <span class="art__num num">
-        {pre && <span class="art__pre">{pre}</span>}
-        <span class="art__main">{main}</span>
-        {sup && <span class:list={['art__sup', wordSup && 'art__sup--word']}>{sup}</span>}
-      </span>
-    </div>
-  </div>
-  <div class="art__glare"></div>
+  {
+    art === 'west' && (
+      <>
+        <div class="rc__slot" />
+        <div class="rc__drop">
+          <div class="rc">
+            {logo ? <img class="rc__logo" src={url(logo)} alt="" loading="lazy" decoding="async" width="400" height="250" /> : <p class="rc__name">{client}</p>}
+            {category && <p class="rc__cat">{category}</p>}
+            <hr />
+            <ul class="rc__items">
+              {svc.map((s) => (
+                <li>
+                  <span>{s}</span>
+                  <i />
+                  <b>BUTTON</b>
+                </li>
+              ))}
+              {rest.slice(0, 2).map((s) => (
+                <li>
+                  <span>{s.label}</span>
+                  <i />
+                  <b>{s.value}</b>
+                </li>
+              ))}
+            </ul>
+            <hr />
+            <p class="rc__total-k">{T.total}</p>
+            <p class="rc__total num">{metric.value}</p>
+            <p class="rc__total-l">{metric.label}</p>
+            <hr />
+            <div class="rc__bars" style={`background-image:${bars}`} />
+            <p class="rc__foot">
+              BUTTON · {city}
+            </p>
+          </div>
+        </div>
+      </>
+    )
+  }
 </div>
 
 <style>
   .art {
     --mx: 0;
     --my: 0;
-    --rx: 0deg;
-    --ry: 0deg;
     --gx: 50%;
     --gy: 40%;
-    /* poster palette — overridden per case below, always inside the site palette */
-    --bg: var(--ink-2);
-    --fg: #f7f6f7;
-    --hot: var(--red-ui);
-    --pad: 6.5cqw;
-    --av: 11cqw;
-    /* the free band between the head row and the headline number */
-    --fig: min(58cqw, calc(100cqh - 68cqw));
+    /* one unit for every cover: 1% of the width, capped so landscape covers do not overgrow */
+    --u: min(1cqw, 1.25cqh);
     position: relative;
     container-type: size;
-    content-visibility: auto;
     overflow: hidden;
     isolation: isolate;
     width: 100%;
     height: 100%;
     border-radius: var(--radius-lg);
-    background: var(--bg);
-    color: var(--fg);
-    transform: perspective(1100px) rotateX(var(--rx)) rotateY(var(--ry));
-    transition: transform 0.9s var(--ease-out);
+    background: var(--ink-2);
+    color: #f7f6f7;
+    line-height: 1.1;
   }
-  .art.is-tilt {
-    transition: transform 0.25s var(--ease-out);
-    will-change: transform;
+  /* low-specificity reset: any class below may set its own margin and padding */
+  :where(.art) :where(p, ul, dl, dd) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
-  /* off-screen covers: every animation paused, rendering skipped by content-visibility */
-  .art:not(.is-live) * {
-    animation-play-state: paused !important;
-  }
-  /* a hairline keeps dark posters readable on dark sections */
-  .art::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 7;
-    border-radius: inherit;
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
-    pointer-events: none;
-  }
-  /* grain over everything */
+  /* paper/film grain: gives every cover a printed surface */
   .art::after {
     content: '';
     position: absolute;
     inset: 0;
     z-index: 8;
-    pointer-events: none;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
     mix-blend-mode: overlay;
-    opacity: 0.35;
-  }
-  .art__glare {
-    position: absolute;
-    inset: 0;
-    z-index: 9;
-    pointer-events: none;
-    background: radial-gradient(circle at var(--gx) var(--gy), rgb(255 255 255 / 0.22), transparent 45%);
-    mix-blend-mode: soft-light;
-    opacity: 0;
-    transition: opacity 0.5s;
-  }
-  .art.is-tilt .art__glare {
-    opacity: 1;
-  }
-
-  .art__layer {
-    position: absolute;
-    inset: 0;
-    transition: transform 0.9s var(--ease-out);
-  }
-  .art.is-tilt .art__layer,
-  .art.is-tilt .art__foot {
-    transition: transform 0.3s var(--ease-out);
-  }
-  /* depth: the back layer drifts against the pointer, the figure with it, the number most */
-  .art__l1 {
-    transform: translate3d(calc(var(--mx) * -2.5cqw), calc(var(--my) * -2.5cqw), 0) scale(1.06);
-  }
-  .art__l2 {
-    transform: translate3d(calc(var(--mx) * 3cqw), calc(var(--my) * 3cqw), 0);
-  }
-  .art__fig {
-    position: absolute;
-    right: var(--pad);
-    top: calc(var(--pad) + var(--av) + 3.5cqw);
-    width: var(--fig);
-    height: var(--fig);
-  }
-
-  /* ── type ── */
-  .art__content {
-    position: absolute;
-    inset: 0;
-    z-index: 3;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: var(--pad);
+    opacity: 0.32;
     pointer-events: none;
   }
-  .art__head {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 5cqw;
-  }
-  .art__id {
-    display: flex;
-    align-items: center;
-    gap: 2.4cqw;
-    min-width: 0;
-  }
-  .art__avatar {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: var(--av);
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: #fff;
-    overflow: hidden;
-    box-shadow: 0 0 0 max(2px, 0.6cqw) color-mix(in srgb, var(--fg) 24%, transparent);
-  }
-  .art__avatar img {
-    width: 122%;
-    max-width: none;
-    height: auto;
-  }
-  .art__client {
-    font-size: max(0.8rem, 3.4cqw);
-    font-weight: 600;
-    letter-spacing: -0.015em;
-    line-height: 1.15;
-  }
-  .art__second {
-    display: grid;
-    justify-items: end;
-    gap: 0.6cqw;
-    max-width: 46%;
-    text-align: right;
-  }
-  .art__second b {
-    font-size: max(1.05rem, 6.6cqw);
-    font-weight: 620;
-    letter-spacing: -0.04em;
-    line-height: 1;
-  }
-  .art__second small {
-    font-size: max(0.66rem, 2.6cqw);
-    line-height: 1.25;
-    opacity: 0.8;
-  }
-  .art__foot {
-    display: grid;
-    justify-items: start;
-    transform: translate3d(calc(var(--mx) * 4cqw), calc(var(--my) * 3cqw), 0);
-    transition: transform 0.9s var(--ease-out);
-  }
-  .art__label {
-    max-width: 72%;
-    margin-bottom: 2.2cqw;
-    font-size: max(0.76rem, 3cqw);
-    font-weight: 560;
-    letter-spacing: -0.01em;
-    opacity: 0.9;
-  }
-  /* the headline number: as large as the width allows */
-  .art__num {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.04em;
-    margin-left: -0.05em;
-    margin-bottom: -0.1em;
-    font-size: min(calc(var(--fs) * 1cqw), 36cqh);
-    font-weight: 640;
-    letter-spacing: -0.075em;
-    line-height: 0.8;
-    white-space: nowrap;
-  }
-  .art__main {
-    padding-right: 0.06em;
-  }
-  .art__sup,
-  .art__pre {
-    font-size: 0.3em;
-    letter-spacing: -0.04em;
-    line-height: 1;
-    color: var(--hot);
-    margin-top: 0.12em;
-  }
-  .art__sup--word {
-    font-size: 0.4em;
-    margin-top: 0.08em;
-    margin-left: 0.06em;
-    letter-spacing: -0.05em;
-  }
-  .art__pre {
-    margin-right: 0.12em;
-    color: var(--fg);
-    opacity: 0.6;
-  }
 
-  /* landscape posters (wide cards, the case hero): number on the left, figure on the right */
-  @container (min-aspect-ratio: 23/20) {
-    .art__content {
-      padding: 4.5cqw;
-    }
-    .art__avatar {
-      width: 7.5cqw;
-    }
-    .art__client {
-      font-size: max(0.8rem, 2.3cqw);
-    }
-    .art__second b {
-      font-size: max(1.05rem, 4.4cqw);
-    }
-    .art__second small {
-      font-size: max(0.66rem, 1.7cqw);
-    }
-    .art__label {
-      font-size: max(0.76rem, 2cqw);
-      margin-bottom: 1.6cqw;
-    }
-    .art__num {
-      font-size: min(calc(var(--fs) * 0.6cqw), 46cqh);
-    }
-    .art__fig {
-      top: 50%;
-      right: 5cqw;
-      width: min(36cqw, 74cqh);
-      height: min(36cqw, 74cqh);
-      translate: 0 -42%;
-    }
-  }
-
-  /* ── TENGE 24 — the real campaign photo; the pointer develops it from red duotone to colour ── */
+  /* ── Tenge 24 — LED wall ─────────────────────────────── */
   .art--tenge {
-    --bg: var(--ink);
-    --fg: #ffffff;
+    background: #050506;
   }
-  .art__photo {
+  .tg__wall {
     position: absolute;
-    inset: 0;
+    inset: -4%;
+    translate: calc(var(--mx) * -2.5%) calc(var(--my) * -2.5%);
+    transition: translate 0.6s var(--ease-out);
+  }
+  .tg__img {
     width: 100%;
     height: 100%;
-    max-width: none;
     object-fit: cover;
+    object-position: 46% 18%;
+    filter: saturate(1.15) contrast(1.06);
   }
-  .art__photo--mono {
-    filter: grayscale(1) contrast(1.35) brightness(1.05);
-  }
-  .art__duo {
+  /* pixel pitch of the screen; the lens around the pointer shows the picture clean */
+  .tg__grid {
+    --c: max(3px, calc(var(--u) * 0.62));
     position: absolute;
     inset: 0;
-    background: var(--red-ui);
-    mix-blend-mode: multiply;
+    background:
+      radial-gradient(circle at 50% 50%, transparent 0 44%, rgb(5 5 6 / 0.92) 62%) 0 0 / var(--c) var(--c),
+      linear-gradient(180deg, rgb(5 5 6 / 0) 40%, rgb(5 5 6 / 0.82) 100%);
+    -webkit-mask: radial-gradient(circle calc(var(--u) * 17) at var(--gx) var(--gy), transparent 0 92%, #000 100%);
+    mask: radial-gradient(circle calc(var(--u) * 17) at var(--gx) var(--gy), transparent 0 92%, #000 100%);
   }
-  .art__photo--true {
-    clip-path: circle(0 at var(--gx) var(--gy));
-    transition: clip-path 0.5s var(--ease-out);
+  .art--tenge:not(:global(.is-tilt)) .tg__grid {
+    -webkit-mask: none;
+    mask: none;
   }
-  .art.is-tilt .art__photo--true {
-    clip-path: circle(34cqmin at var(--gx) var(--gy));
-    transition-duration: 0.3s;
-  }
-  /* no pointer to explore with: the photo develops fully once it is on screen */
-  @media (hover: none) {
-    .art.is-seen .art__photo--true {
-      clip-path: circle(150% at 50% 45%);
-      transition: clip-path 1.8s var(--ease-in-out) 0.35s;
-    }
-  }
-  .art__shade {
+  /* refresh line running down the wall */
+  .tg__scan {
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, rgb(11 11 13 / 0.72) 0%, transparent 30%, transparent 44%, rgb(11 11 13 / 0.92) 100%);
+    background: linear-gradient(180deg, transparent, rgb(255 255 255 / 0.1) 50%, transparent) 0 0 / 100% 18% no-repeat;
+    mix-blend-mode: screen;
+    animation: art-scan 5.5s linear infinite;
+    animation-play-state: paused;
   }
-  /* "3D", set as an extruded block */
-  .art--tenge .art__main {
-    text-shadow:
-      0.014em 0.014em 0 var(--red-ui),
-      0.028em 0.028em 0 var(--red-ui),
-      0.042em 0.042em 0 var(--red-ui),
-      0.056em 0.056em 0 var(--red-press),
-      0.07em 0.07em 0 var(--red-deep),
-      0.09em 0.11em 0.12em rgb(0 0 0 / 0.55);
+  .art:global(.is-live) .tg__scan {
+    animation-play-state: running;
   }
-
-  /* ── TENGE BANK — 100 leads as 100 dots; the converted share is red ── */
-  .art--bank {
-    --bg: var(--ink-3);
-  }
-  .art__matrix svg {
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-  }
-  .art__matrix circle {
-    fill: rgb(255 255 255 / 0.13);
-  }
-  .art__matrix .hot {
-    fill: var(--hot);
-    transform-box: fill-box;
-    transform-origin: center;
-    filter: drop-shadow(0 0 2px rgb(255 26 80 / 0.55));
-  }
-  :global(html.js) .art:not(.is-seen) .art__matrix .hot {
-    opacity: 0;
-    scale: 0.2;
-  }
-  .art.is-seen .art__matrix .hot {
-    animation:
-      art-pop 0.7s var(--ease-press) calc(0.25s + var(--i) * 0.07s) both,
-      art-beat 2.6s ease-in-out calc(1.4s + var(--i) * 0.12s) infinite;
-  }
-  @keyframes art-pop {
+  @keyframes art-scan {
     from {
-      opacity: 0;
-      scale: 0.2;
-    }
-  }
-  @keyframes art-beat {
-    50% {
-      scale: 0.72;
-    }
-  }
-
-  /* ── CINEMATICA — a projector beam thrown from the logo: a point (0) opens to a full screen ── */
-  .art--cinema {
-    --bg: var(--ink);
-    --ax: calc(var(--pad) + var(--av) / 2);
-  }
-  .art__beam {
-    position: absolute;
-    inset: 0;
-    background:
-      linear-gradient(100deg, transparent 30%, rgb(11 11 13 / 0.22) 100%),
-      repeating-conic-gradient(from 96deg at var(--ax) var(--ax), var(--red-ui) 0 1.4deg, #e9154a 1.4deg 2.8deg);
-    clip-path: polygon(
-      var(--ax) var(--ax),
-      100% calc(34cqh + var(--my) * 10cqh),
-      100% 100%,
-      calc(30cqw + var(--mx) * -12cqw) 100%
-    );
-    transition: clip-path 1.5s var(--ease-out);
-    animation: art-flicker 4.2s steps(1) infinite;
-  }
-  .art.is-tilt .art__beam {
-    transition-duration: 0.35s;
-  }
-  :global(html.js) .art:not(.is-seen) .art__beam {
-    clip-path: polygon(var(--ax) var(--ax), 100% 70cqh, 100% 72cqh, 99% 73cqh);
-  }
-  @keyframes art-flicker {
-    0%,
-    100% {
-      opacity: 1;
-    }
-    7% {
-      opacity: 0.9;
-    }
-    9% {
-      opacity: 1;
-    }
-    52% {
-      opacity: 0.94;
-    }
-    55% {
-      opacity: 1;
-    }
-  }
-  @container (min-aspect-ratio: 23/20) {
-    .art--cinema {
-      --pad: 4.5cqw;
-      --av: 7.5cqw;
-    }
-    .art__beam {
-      clip-path: polygon(
-        var(--ax) var(--ax),
-        100% calc(26cqh + var(--my) * 10cqh),
-        100% 100%,
-        calc(34cqw + var(--mx) * -12cqw) 100%
-      );
-    }
-  }
-
-  /* ── DREAMLAND — red poster; a skyline that climbs like a bar chart, windows switching on ── */
-  .art--dreamland {
-    --bg: var(--red-ui);
-    --fg: #ffffff;
-    --hot: var(--ink);
-    --cw: 3.2cqw;
-    --ch: 3.4cqw;
-    /* free height under the number, which sits at the top on this poster */
-    --free: calc(100cqh - 58cqw);
-  }
-  .art--dreamland .art__content {
-    justify-content: flex-start;
-    gap: 5cqw;
-  }
-  .art--dreamland .art__avatar {
-    box-shadow: none;
-  }
-  .art__tower {
-    position: absolute;
-    left: calc(var(--x) * 1cqw);
-    bottom: 0;
-    width: calc((var(--n) + 0.56) * var(--cw));
-    height: calc(var(--free) * var(--k));
-    min-height: 8cqw;
-    transform-origin: 50% 100%;
-    background:
-      linear-gradient(90deg, var(--ink) 0 56%, transparent 0) 0 100% / var(--cw) 100%,
-      linear-gradient(0deg, var(--ink) 0 50%, transparent 0) 0 100% / 100% var(--ch),
-      #3b2a33;
-    transition: transform 1.1s var(--ease-out) calc(0.15s + var(--i) * 0.09s);
-  }
-  :global(html.js) .art:not(.is-seen) .art__tower {
-    transform: scaleY(0);
-  }
-  /* lit windows: the same grid in white, let through a sparse lattice */
-  .art__tower i,
-  .art__tower b {
-    position: absolute;
-    inset: 0;
-    background:
-      linear-gradient(90deg, var(--ink) 0 56%, transparent 0) 0 100% / var(--cw) 100%,
-      linear-gradient(0deg, var(--ink) 0 50%, transparent 0) 0 100% / 100% var(--ch),
-      #fff;
-    -webkit-mask-image:
-      repeating-linear-gradient(90deg, #000 0 var(--cw), transparent 0 calc(var(--cw) * 3)),
-      repeating-linear-gradient(0deg, #000 0 var(--ch), transparent 0 calc(var(--ch) * 4));
-    mask-image:
-      repeating-linear-gradient(90deg, #000 0 var(--cw), transparent 0 calc(var(--cw) * 3)),
-      repeating-linear-gradient(0deg, #000 0 var(--ch), transparent 0 calc(var(--ch) * 4));
-    -webkit-mask-composite: source-in;
-    mask-composite: intersect;
-    -webkit-mask-position:
-      calc(var(--cw) * (1 + var(--i))) 0,
-      0 calc(var(--ch) * var(--i) * -1);
-    mask-position:
-      calc(var(--cw) * (1 + var(--i))) 0,
-      0 calc(var(--ch) * var(--i) * -1);
-  }
-  .art__tower b {
-    -webkit-mask-image:
-      repeating-linear-gradient(90deg, #000 0 var(--cw), transparent 0 calc(var(--cw) * 4)),
-      repeating-linear-gradient(0deg, #000 0 var(--ch), transparent 0 calc(var(--ch) * 5));
-    mask-image:
-      repeating-linear-gradient(90deg, #000 0 var(--cw), transparent 0 calc(var(--cw) * 4)),
-      repeating-linear-gradient(0deg, #000 0 var(--ch), transparent 0 calc(var(--ch) * 5));
-    -webkit-mask-position:
-      calc(var(--cw) * (3 + var(--i))) 0,
-      0 calc(var(--ch) * (2 + var(--i)) * -1);
-    mask-position:
-      calc(var(--cw) * (3 + var(--i))) 0,
-      0 calc(var(--ch) * (2 + var(--i)) * -1);
-    animation: art-lit 5s steps(1) calc(var(--i) * -1.3s) infinite;
-  }
-  @keyframes art-lit {
-    50% {
-      opacity: 0;
-    }
-  }
-  @container (min-aspect-ratio: 23/20) {
-    .art--dreamland {
-      --free: calc(100cqh - 40cqw);
-    }
-    .art--dreamland .art__content {
-      gap: 3.4cqw;
-    }
-    .art__tower {
-      height: calc(var(--free) * var(--kw));
-    }
-    .art__tower--far {
-      height: calc((100cqh - 19cqw) * var(--kw));
-    }
-  }
-
-  /* ── WEST — white poster; a play button with views rippling out of it ── */
-  .art--west {
-    --bg: #f7f6f7;
-    --fg: var(--ink);
-  }
-  .art--west::before {
-    box-shadow: none;
-  }
-  .art--west::after {
-    mix-blend-mode: multiply;
-    opacity: 0.22;
-  }
-  .art__play svg {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-    filter: drop-shadow(0 2.5cqw 4cqw rgb(255 26 80 / 0.35));
-    transition: scale 0.6s var(--ease-press);
-  }
-  .art__play path {
-    fill: var(--hot);
-    stroke: var(--hot);
-    stroke-width: 15;
-    stroke-linejoin: round;
-  }
-  .art.is-tilt .art__play svg {
-    scale: 0.93;
-  }
-  .art__ring {
-    position: absolute;
-    left: 55%;
-    top: 50%;
-    width: 100%;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    box-shadow: inset 0 0 0 max(1px, 0.3cqw) rgb(11 11 13 / 0.5);
-    translate: -50% -50%;
-    opacity: 0;
-    animation: art-ripple 5.4s cubic-bezier(0.2, 0.6, 0.3, 1) calc(var(--i) * -1.8s) infinite;
-  }
-  @keyframes art-ripple {
-    from {
-      scale: 0.55;
-      opacity: 0.9;
+      background-position: 0 -25%;
     }
     to {
-      scale: 2.7;
-      opacity: 0;
+      background-position: 0 125%;
+    }
+  }
+  .tg__cap {
+    position: absolute;
+    left: calc(var(--u) * 6);
+    right: calc(var(--u) * 6);
+    bottom: calc(var(--u) * 5.5);
+    display: flex;
+    align-items: flex-end;
+    gap: calc(var(--u) * 3);
+  }
+  .tg__value {
+    font-size: calc(var(--u) * 30);
+    font-weight: 600;
+    letter-spacing: -0.07em;
+    line-height: 0.76;
+  }
+  .tg__label {
+    max-width: 14ch;
+    padding-bottom: calc(var(--u) * 0.6);
+    font-size: max(0.68rem, calc(var(--u) * 3.1));
+    font-weight: 560;
+    line-height: 1.15;
+  }
+  .tg__client {
+    position: absolute;
+    left: calc(var(--u) * 6);
+    top: calc(var(--u) * 6);
+    padding: calc(var(--u) * 1.2) calc(var(--u) * 2.2);
+    border-radius: 99px;
+    background: rgb(5 5 6 / 0.72);
+    font-size: max(0.66rem, calc(var(--u) * 2.9));
+    font-weight: 600;
+  }
+
+  /* ── Tenge Bank — security printing ──────────────────── */
+  .art--bank {
+    background: #121114;
+  }
+  .bk__rosette {
+    position: absolute;
+    right: calc(var(--u) * -22);
+    top: calc(var(--u) * -14);
+    width: calc(var(--u) * 104);
+    height: calc(var(--u) * 104);
+    overflow: visible;
+    /* the engraving thins out towards the corner where the denomination is set */
+    -webkit-mask: radial-gradient(circle calc(var(--u) * 60) at 8% 96%, transparent 0 50%, #000 100%);
+    mask: radial-gradient(circle calc(var(--u) * 60) at 8% 96%, transparent 0 50%, #000 100%);
+    translate: calc(var(--mx) * var(--u) * -3) calc(var(--my) * var(--u) * -3);
+    transition: translate 0.7s var(--ease-out);
+  }
+  .bk__ring {
+    stroke-width: 0.16;
+    transform-box: view-box;
+    transform-origin: 0 0;
+    animation: art-spin 140s linear infinite;
+    animation-play-state: paused;
+  }
+  .art:global(.is-live) .bk__ring {
+    animation-play-state: running;
+  }
+  .bk__ring--0 {
+    stroke: rgb(247 246 247 / 0.42);
+  }
+  .bk__ring--1 {
+    stroke: var(--red-ui);
+    stroke-width: 0.2;
+    animation-duration: 90s;
+    animation-direction: reverse;
+  }
+  .bk__ring--2 {
+    stroke: rgb(247 246 247 / 0.6);
+    animation-duration: 60s;
+  }
+  .bk__eye {
+    fill: var(--red-ui);
+  }
+  @keyframes art-spin {
+    to {
+      rotate: 360deg;
+    }
+  }
+  .bk__band {
+    position: absolute;
+    left: -4%;
+    width: 108%;
+    bottom: calc(var(--u) * 45);
+    height: calc(var(--u) * 8);
+    stroke: rgb(247 246 247 / 0.3);
+    stroke-width: 0.22;
+    vector-effect: non-scaling-stroke;
+  }
+  .bk__band :global(use) {
+    vector-effect: non-scaling-stroke;
+    stroke-width: 0.6px;
+  }
+  .bk__head {
+    position: absolute;
+    left: calc(var(--u) * 6);
+    top: calc(var(--u) * 6);
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 2.4);
+  }
+  .bk__seal {
+    width: calc(var(--u) * 13);
+    height: calc(var(--u) * 13);
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 0 calc(var(--u) * 0.5) #121114, 0 0 0 calc(var(--u) * 0.7) rgb(247 246 247 / 0.45);
+    overflow: hidden;
+  }
+  .bk__seal img {
+    width: 86%;
+    height: auto;
+  }
+  .bk__client {
+    font-size: max(0.62rem, calc(var(--u) * 2.5));
+    font-weight: 600;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+  }
+  .bk__micro {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(var(--u) * 42);
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: max(5px, calc(var(--u) * 1.15));
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgb(247 246 247 / 0.5);
+  }
+  .bk__denom {
+    position: absolute;
+    left: calc(var(--u) * 6);
+    bottom: calc(var(--u) * 5);
+    z-index: 1;
+    display: grid;
+    gap: calc(var(--u) * 1.4);
+  }
+  /* a pool of clean ground under the figure so the engraving never runs through it */
+  .bk__denom::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--u) * -12) calc(var(--u) * -34) calc(var(--u) * -10) calc(var(--u) * -12);
+    z-index: -1;
+    background: radial-gradient(closest-side, #121114 68%, transparent);
+  }
+  .bk__label {
+    max-width: 16ch;
+    font-size: max(0.66rem, calc(var(--u) * 2.9));
+    font-weight: 560;
+    line-height: 1.15;
+    color: rgb(247 246 247 / 0.72);
+  }
+  .bk__value {
+    font-size: calc(var(--u) * 25.5);
+    font-weight: 600;
+    letter-spacing: -0.07em;
+    line-height: 0.78;
+    white-space: nowrap;
+  }
+  .bk__value sup {
+    font-size: 0.36em;
+    vertical-align: 1.25em;
+    margin-left: -0.04em;
+    letter-spacing: 0;
+    color: var(--red-ui);
+  }
+  .bk__fields {
+    position: absolute;
+    right: calc(var(--u) * 6);
+    bottom: calc(var(--u) * 5);
+    width: calc(var(--u) * 26);
+    z-index: 2;
+    display: grid;
+    padding: 0 calc(var(--u) * 2.4);
+    border-radius: calc(var(--u) * 2.4);
+    background: #121114;
+    box-shadow: 0 0 0 1px rgb(247 246 247 / 0.3);
+  }
+  .bk__fields li:first-child {
+    border-top: 0;
+  }
+  .bk__fields li {
+    display: grid;
+    gap: calc(var(--u) * 0.5);
+    padding-block: calc(var(--u) * 1.6);
+    border-top: 1px solid rgb(247 246 247 / 0.28);
+    font-size: max(0.56rem, calc(var(--u) * 2.1));
+    line-height: 1.2;
+    color: rgb(247 246 247 / 0.72);
+  }
+  .bk__fields b {
+    font-size: calc(var(--u) * 5.4);
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    color: #f7f6f7;
+  }
+
+  /* ── Cinematica — closing credits ────────────────────── */
+  .art--cinema {
+    background: #050506;
+  }
+  .cr__roll {
+    position: absolute;
+    inset: 0 0 auto;
+    text-align: center;
+    -webkit-mask: linear-gradient(180deg, transparent 0, #000 16cqh, #000 82cqh, transparent 100cqh) 0 0 / 100% 100cqh no-repeat;
+    animation: art-roll 26s linear infinite;
+    animation-play-state: paused;
+  }
+  .art:global(.is-live) .cr__roll {
+    animation-play-state: running;
+  }
+  @keyframes art-roll {
+    to {
+      translate: 0 -50%;
+    }
+  }
+  .cr__block {
+    display: grid;
+    justify-items: center;
+    gap: calc(var(--u) * 3);
+    padding: calc(var(--u) * 16) calc(var(--u) * 6) calc(var(--u) * 14);
+  }
+  .cr__title {
+    font-size: calc(var(--u) * 8.4);
+    font-weight: 600;
+    letter-spacing: 0.3em;
+    margin-right: -0.3em;
+    text-transform: uppercase;
+  }
+  .cr__list {
+    display: grid;
+    gap: calc(var(--u) * 1.5);
+    width: 100%;
+    margin-block: calc(var(--u) * 4);
+  }
+  .cr__list > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: calc(var(--u) * 3);
+    align-items: baseline;
+  }
+  .cr__list dt {
+    text-align: right;
+    font-size: max(0.5rem, calc(var(--u) * 2));
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgb(247 246 247 / 0.62);
+  }
+  .cr__list dd {
+    text-align: left;
+    font-size: max(0.7rem, calc(var(--u) * 3.6));
+    font-weight: 560;
+    letter-spacing: -0.01em;
+  }
+  .cr__big {
+    margin-top: calc(var(--u) * 5);
+    font-size: calc(var(--u) * 21);
+    font-weight: 600;
+    letter-spacing: -0.065em;
+    line-height: 0.82;
+    white-space: nowrap;
+  }
+  .cr__big span {
+    font-size: 0.5em;
+    letter-spacing: -0.03em;
+    color: rgb(247 246 247 / 0.5);
+    vertical-align: 0.34em;
+  }
+  .cr__sub,
+  .cr__line {
+    font-size: max(0.5rem, calc(var(--u) * 2));
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgb(247 246 247 / 0.62);
+  }
+  .cr__line {
+    margin-top: calc(var(--u) * 3);
+  }
+  .cr__line b {
+    display: block;
+    margin-bottom: calc(var(--u) * 1);
+    font-size: calc(var(--u) * 9);
+    font-weight: 600;
+    letter-spacing: -0.05em;
+    text-transform: none;
+    color: #f7f6f7;
+  }
+  .cr__end {
+    width: calc(var(--u) * 4.4);
+    height: calc(var(--u) * 4.4);
+    margin-top: calc(var(--u) * 9);
+    border-radius: 50%;
+    background: var(--red-ui);
+  }
+  /* the projector: breathing light and a soft vignette */
+  .cr__gate {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(120% 90% at calc(50% + var(--mx) * 20%) 50%, rgb(255 255 255 / 0.07) 0%, transparent 55%, rgb(0 0 0 / 0.6) 100%);
+    animation: art-flicker 0.9s steps(5) infinite;
+    animation-play-state: paused;
+    pointer-events: none;
+  }
+  .art:global(.is-live) .cr__gate {
+    animation-play-state: running;
+  }
+  @keyframes art-flicker {
+    50% {
+      opacity: 0.72;
+    }
+  }
+
+  /* ── Dreamland — floor plan ──────────────────────────── */
+  .art--dreamland {
+    background: var(--red-ui);
+    color: #fff;
+  }
+  .fp {
+    position: absolute;
+    inset: calc(var(--u) * 5);
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: calc(var(--u) * 3);
+    justify-items: center;
+  }
+  .fp__plan {
+    position: relative;
+    align-self: center;
+    width: min(100%, calc((100cqh - var(--u) * 32) * 1.36));
+    aspect-ratio: 120 / 88;
+    container-type: inline-size;
+    translate: calc(var(--mx) * var(--u) * -1.5) calc(var(--my) * var(--u) * -1.5);
+    transition: translate 0.7s var(--ease-out);
+  }
+  .fp__plan svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .fp__plan path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset 1.6s var(--ease-in-out);
+  }
+  .fp__inner path {
+    transition-delay: 0.5s;
+  }
+  .fp__thin path {
+    transition-delay: 0.9s;
+    transition-duration: 1.2s;
+  }
+  .fp__dim path {
+    transition-delay: 1.2s;
+  }
+  .art:global(.is-seen) .fp__plan path {
+    stroke-dashoffset: 0;
+  }
+  .fp__room {
+    position: absolute;
+    display: grid;
+    align-content: center;
+    gap: 1.2cqw;
+    padding: 0 3cqw;
+    opacity: 0;
+    transition: opacity 0.7s 1.3s;
+  }
+  .art:global(.is-seen) .fp__room {
+    opacity: 1;
+  }
+  .fp__room b {
+    font-weight: 600;
+    letter-spacing: -0.06em;
+    line-height: 0.86;
+    white-space: nowrap;
+  }
+  .fp__room span {
+    font-size: max(0.54rem, 2.7cqw);
+    font-weight: 560;
+    line-height: 1.15;
+  }
+  .fp__room--0 {
+    left: 9.5%;
+    top: 14.8%;
+    width: 43%;
+    height: 63.6%;
+    font-size: 13.2cqw;
+  }
+  .fp__room--1 {
+    left: 55%;
+    top: 14.8%;
+    width: 36%;
+    height: 43.2%;
+    font-size: 6.3cqw;
+    padding-left: 10.5cqw;
+  }
+  .fp__room--2 {
+    left: 55%;
+    top: 60.2%;
+    width: 36%;
+    height: 34%;
+    font-size: 6.3cqw;
+    padding-left: 10.5cqw;
+  }
+  /* drawing stamp */
+  .fp__stamp {
+    justify-self: stretch;
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 3);
+    padding-top: calc(var(--u) * 2.6);
+    border-top: 1px solid rgb(255 255 255 / 0.55);
+    font-size: max(0.6rem, calc(var(--u) * 2.5));
+    font-weight: 560;
+  }
+  .fp__stamp img {
+    width: calc(var(--u) * 19);
+    height: calc(var(--u) * 11);
+    object-fit: cover;
+    border-radius: calc(var(--u) * 0.8);
+    background: #fff;
+  }
+
+  /* ── WEST — till receipt ─────────────────────────────── */
+  .art--west {
+    background: #dcd8db;
+    color: #111;
+  }
+  .rc__slot {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    z-index: 2;
+    width: calc(var(--u) * 74);
+    height: calc(var(--u) * 3.2);
+    translate: -50% 0;
+    border-radius: 0 0 calc(var(--u) * 1.6) calc(var(--u) * 1.6);
+    background: #121114;
+    box-shadow: 0 calc(var(--u) * 1) calc(var(--u) * 2) rgb(0 0 0 / 0.25);
+  }
+  .rc__drop {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: calc(var(--u) * 62);
+    filter: drop-shadow(0 calc(var(--u) * 2.4) calc(var(--u) * 3) rgb(40 20 30 / 0.28));
+    translate: calc(-50% + var(--mx) * var(--u) * 2) 0;
+    rotate: calc(-2.4deg + var(--mx) * 2deg);
+    transform-origin: 50% 0;
+    transition:
+      translate 0.7s var(--ease-out),
+      rotate 0.7s var(--ease-out);
+  }
+  /* printed out of the slot the first time it is seen */
+  .rc {
+    --z: calc(var(--u) * 2.4);
+    display: grid;
+    justify-items: center;
+    gap: calc(var(--u) * 1.5);
+    padding: calc(var(--u) * 7.5) calc(var(--u) * 5) calc(var(--u) * 6.5);
+    background: linear-gradient(180deg, #f4f2f3 0, #fff calc(var(--u) * 10));
+    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+    font-size: max(0.5rem, calc(var(--u) * 2.25));
+    line-height: 1.25;
+    text-transform: uppercase;
+    -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / var(--z) 100%;
+    mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / var(--z) 100%;
+    translate: 0 -101%;
+  }
+  .art:global(.is-seen) .rc {
+    translate: 0 0;
+    transition: translate 2s steps(26, end);
+  }
+  .rc :global(hr) {
+    width: 100%;
+    height: 0;
+    margin: calc(var(--u) * 1) 0;
+    border: 0;
+    border-top: max(1px, calc(var(--u) * 0.3)) dashed #111;
+  }
+  .rc__logo {
+    width: calc(var(--u) * 30);
+    height: auto;
+    mix-blend-mode: multiply;
+  }
+  .rc__name {
+    font-size: calc(var(--u) * 8);
+    font-weight: 700;
+  }
+  .rc__cat {
+    letter-spacing: 0.06em;
+  }
+  .rc__items {
+    width: 100%;
+    display: grid;
+    gap: calc(var(--u) * 1.3);
+  }
+  .rc__items li {
+    display: flex;
+    align-items: baseline;
+    gap: calc(var(--u) * 1);
+  }
+  .rc__items span {
+    min-width: 0;
+  }
+  .rc__items i {
+    flex: 1;
+    min-width: calc(var(--u) * 2);
+    border-bottom: max(1px, calc(var(--u) * 0.25)) dotted #111;
+    translate: 0 -0.25em;
+  }
+  .rc__items b {
+    flex: none;
+    font-weight: 700;
+  }
+  .rc__total-k {
+    justify-self: start;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+  .rc__total {
+    font-family: var(--font-sans);
+    font-size: calc(var(--u) * 19);
+    font-weight: 600;
+    letter-spacing: -0.06em;
+    line-height: 0.86;
+    text-transform: none;
+    white-space: nowrap;
+    color: var(--red-press);
+  }
+  .rc__total-l {
+    text-align: center;
+  }
+  .rc__bars {
+    width: 100%;
+    height: calc(var(--u) * 9);
+    margin-top: calc(var(--u) * 1);
+  }
+  .rc__foot {
+    letter-spacing: 0.08em;
+  }
+
+  /* landscape covers (wide card, case hero) */
+  @container (min-aspect-ratio: 23 / 20) {
+    .tg__img {
+      object-position: 40% 22%;
+    }
+    .bk__rosette {
+      right: calc(var(--u) * -8);
+      top: calc(var(--u) * -18);
+    }
+    .bk__rosette {
+      -webkit-mask: radial-gradient(circle calc(var(--u) * 58) at 4% 100%, transparent 0 52%, #000 100%);
+      mask: radial-gradient(circle calc(var(--u) * 58) at 4% 100%, transparent 0 52%, #000 100%);
+    }
+    .bk__value {
+      font-size: calc(var(--u) * 24.5);
+    }
+    .cr__block {
+      padding-block: calc(var(--u) * 10) calc(var(--u) * 10);
+    }
+    .fp {
+      grid-template-rows: none;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+      gap: calc(var(--u) * 5);
+    }
+    .fp__plan {
+      width: min(100%, calc((100cqh - var(--u) * 12) * 1.36));
+      justify-self: start;
+    }
+    .fp__stamp {
+      justify-self: end;
+      flex-direction: column;
+      align-items: flex-start;
+      max-width: calc(var(--u) * 26);
+      padding-top: calc(var(--u) * 2.6);
+    }
+    .rc__drop {
+      scale: 0.88;
+      rotate: calc(-3deg + var(--mx) * 2deg);
+    }
+    .rc {
+      padding-top: calc(var(--u) * 6);
+      padding-bottom: calc(var(--u) * 5);
+    }
+    .rc__bars,
+    .rc__foot,
+    .rc :global(hr:last-of-type) {
+      display: none;
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .art *,
-    .art *::before,
-    .art *::after {
-      animation: none !important;
-      transition: none !important;
+    .tg__scan,
+    .bk__ring,
+    .cr__roll,
+    .cr__gate {
+      animation: none;
     }
-    .art__ring {
-      opacity: 0.35;
-      scale: calc(1 + var(--i) * 0.55);
+    .fp__plan path {
+      stroke-dashoffset: 0;
+      transition: none;
     }
-  }
-  :global(html.motion-off) .art *,
-  :global(html.motion-off) .art *::before,
-  :global(html.motion-off) .art *::after {
-    animation: none !important;
-    transition: none !important;
-  }
-  :global(html.motion-off) .art .art__ring {
-    opacity: 0.35;
-    scale: calc(1 + var(--i) * 0.55);
+    .fp__room {
+      opacity: 1;
+      transition: none;
+    }
+    .rc {
+      translate: 0 0;
+      transition: none;
+    }
   }
 </style>
 

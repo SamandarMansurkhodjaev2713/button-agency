@@ -10,7 +10,6 @@ import { localeParams, type Locale } from '~/i18n/locales';
 import { t } from '~/i18n/ui';
 import { getServices, slugOf } from '~/lib/content';
 import { breadcrumbs, graph, organization, webPage, website, ids } from '~/lib/schema';
-import { pad2 } from '~/lib/text';
 import { pageUrl, trail } from '~/lib/page';
 
 export const getStaticPaths = localeParams;
@@ -64,9 +63,8 @@ const jsonld = graph(
       <SecHead title={A.teamTitle} id="team-title" size="h1" />
       <ul class="ab-team" role="list" data-reveal="stagger">
         {
-          A.team.map((x, i) => (
+          A.team.map((x) => (
             <li>
-              <span class="num ab-team__n">{pad2(i + 1)}</span>
               <h3 class="ab-team__t">{x.title}</h3>
               <p class="ab-team__p">{x.text}</p>
             </li>
@@ -160,10 +158,6 @@ const jsonld = graph(
     align-content: start;
     padding-top: 1.3rem;
     border-top: 1px solid var(--line-strong);
-  }
-  .ab-team__n {
-    color: var(--accent-text);
-    font-size: 0.85rem;
   }
   .ab-team__t {
     font-size: clamp(1.25rem, 1.8vw, 1.6rem);
