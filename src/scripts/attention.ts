@@ -1,10 +1,13 @@
 import { motionAllowed, onMotionChange } from './prefs';
+import { onScroll } from './smooth';
 
 /**
  * Hero background — "topography of attention".
- * A heat field (where people look) rendered as a contour map: filled bands from paper to brand red
+ * A heat field (where people look) rendered as a contour map: filled bands from ink to brand red
  * plus fine isolines. Peaks grow over the headline and the CTA in reading order (an eye-tracking
  * gaze), the visitor's pointer raises its own hill, and the terrain drifts slowly.
+ * Scrolling overheats the map: attention pools around the accent word and spreads until the
+ * whole screen is brand red — the hand-off into the red "Why BUTTON" section.
  * WebGL2, one full-screen triangle; sleeps off-screen; static frame for reduced motion.
  */
 const VERT = `#version 300 es
@@ -14,9 +17,11 @@ const FRAG = `#version 300 es
 precision highp float;
 out vec4 o;
 uniform vec2 uRes;
-uniform float uTime, uScale;
+uniform float uTime, uScale, uHeat;
 uniform vec4 uPts[3];   // xy (css px, top-left origin), z strength, w radius (px)
 uniform vec3 uMouse;    // xy css px, z strength
+uniform vec3 uTrail[5]; // the gaze path behind the cursor: xy css px, z strength
+uniform vec4 uPulse;    // a click: xy css px, z age 0..1, w strength
 uniform float uAsp[3];  // horizontal stretch of each peak (words are wide)
 
 float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -45,21 +50,40 @@ void main(){
     d.x /= uAsp[i];
     f += uPts[i].z * exp(-dot(d, d) / max(uPts[i].w * uPts[i].w, 1.0));
   }
+  // resting peaks stay in the ember bands so the red accent word on top of them stays readable;
+  // only live input (cursor, clicks, scroll) can push the map to full red
+  f = min(f, 0.6);
   vec2 dm = px - uMouse.xy;
-  f += uMouse.z * exp(-dot(dm, dm) / (190.0 * 190.0));
+  f += uMouse.z * 1.3 * exp(-dot(dm, dm) / (190.0 * 190.0));
 
-  // colour bands: paper → warm sand → coral → signal red. Capped below pure red so black
-  // display type stays readable on the hottest spots.
-  vec3 paper = vec3(0.945, 0.933, 0.906);
-  vec3 sand  = vec3(0.985, 0.86, 0.78);
-  vec3 coral = vec3(1.0, 0.56, 0.48);
-  vec3 red   = vec3(1.0, 0.13, 0.27);
-  float h = clamp(f, 0.0, 1.4);
+  // the cursor leaves a cooling trail, like a scanpath in eye-tracking software
+  for (int i = 0; i < 5; i++){
+    vec2 dt = px - uTrail[i].xy;
+    float r = 150.0 - float(i) * 16.0;
+    f += uTrail[i].z * exp(-dot(dt, dt) / (r * r));
+  }
+  // a click sends a ring through the contours
+  float dp = length(px - uPulse.xy);
+  float wave = (dp - uPulse.z * 1100.0) / 90.0;
+  f += uPulse.w * (1.0 - uPulse.z) * exp(-wave * wave) * 0.9;
+
+  // scroll heat: a hot spot on the accent word that swells to fill the screen
+  vec2 dh = px - uPts[1].xy;
+  float R = mix(180.0, 2.2 * max(uRes.x, uRes.y) / uScale, uHeat * uHeat);
+  f += uHeat * 1.7 * exp(-dot(dh, dh) / (R * R)) + uHeat * uHeat * 1.2;
+
+  // colour bands: ink → ember → crimson → signal red, like a thermal camera in the brand
+  // palette. White display type stays readable on every band.
+  vec3 paper = vec3(0.043, 0.043, 0.051);
+  vec3 sand  = vec3(0.17, 0.035, 0.07);
+  vec3 coral = vec3(0.56, 0.03, 0.16);
+  vec3 red   = vec3(1.0, 0.102, 0.314);
+  float h = clamp(f, 0.0, 1.4 + uHeat * 2.0);
   float band = floor(h * 9.0) / 9.0;
   float sh = mix(band, h, 0.3);
   vec3 col = mix(paper, sand, smoothstep(0.08, 0.42, sh));
-  col = mix(col, coral, smoothstep(0.4, 0.85, sh) * 0.85);
-  col = mix(col, red, smoothstep(0.85, 1.25, sh) * 0.62);
+  col = mix(col, coral, smoothstep(0.4, 0.85, sh) * 0.9);
+  col = mix(col, red, smoothstep(0.85, 1.25, sh) * mix(0.7, 1.0, uHeat));
 
   // isolines (anti-aliased with screen-space derivatives)
   float v = f * 9.0;
@@ -67,12 +91,12 @@ void main(){
   float dist = abs(fract(v) - 0.5);            // 0.5 on the line… flip so 0 is on the line
   dist = 0.5 - dist;
   float line = 1.0 - smoothstep(0.0, 1.2 * w, dist);
-  float lineA = line * mix(0.14, 0.5, smoothstep(0.25, 1.0, h));
-  vec3 lineCol = mix(vec3(0.05), vec3(0.72, 0.0, 0.17), smoothstep(0.35, 0.9, h));
+  float lineA = line * mix(0.16, 0.6, smoothstep(0.25, 1.0, h)) * (1.0 - smoothstep(0.55, 0.95, uHeat));
+  vec3 lineCol = mix(vec3(0.42, 0.40, 0.43), vec3(1.0, 0.45, 0.58), smoothstep(0.3, 0.9, h));
   col = mix(col, lineCol, lineA);
 
-  // fade into paper at the bottom edge so the section joins the page seamlessly
-  float edge = smoothstep(0.0, 0.1, gl_FragCoord.y / uRes.y);
+  // fade into the page at the bottom edge so the section joins it seamlessly
+  float edge = max(smoothstep(0.0, 0.1, gl_FragCoord.y / uRes.y), smoothstep(0.0, 0.25, uHeat));
   col = mix(paper, col, edge);
 
   o = vec4(col, 1.0);
@@ -112,6 +136,8 @@ export function initAttention() {
     { el: third, at: 2.6, dur: 1.4, strength: 0.75, ...blank },
   ];
   const clock = hero.querySelector<HTMLElement>('[data-hero-clock]');
+  const pin = hero.closest<HTMLElement>('[data-progress]');
+  let heat = 0;
   const asp = new Float32Array([1, 1, 1]);
 
   const measure = () => {
@@ -229,6 +255,11 @@ export function initAttention() {
     const uPts = gl.getUniformLocation(prog, 'uPts');
     const uMouse = gl.getUniformLocation(prog, 'uMouse');
     const uAsp = gl.getUniformLocation(prog, 'uAsp');
+    const uHeat = gl.getUniformLocation(prog, 'uHeat');
+    const uTrail = gl.getUniformLocation(prog, 'uTrail');
+    const uPulse = gl.getUniformLocation(prog, 'uPulse');
+    const trail = new Float32Array(15).fill(-9999);
+    const pulse = { x: -9999, y: -9999, age: 1 };
 
     let scale = 1;
     const size = () => {
@@ -255,6 +286,13 @@ export function initAttention() {
       wakeMap();
     });
     hero!.addEventListener('pointerleave', () => (mouse.target = 0));
+    hero!.addEventListener('pointerdown', (e) => {
+      const r = hero!.getBoundingClientRect();
+      pulse.x = e.clientX - r.left;
+      pulse.y = e.clientY - r.top;
+      pulse.age = 0;
+      wakeMap();
+    });
 
     let raf = 0;
     let last = performance.now();
@@ -279,6 +317,23 @@ export function initAttention() {
       gl.uniform4fv(uPts, pts);
       gl.uniform3f(uMouse, mouse.x, mouse.y, mouse.z);
       gl.uniform1fv(uAsp, asp);
+      gl.uniform1f(uHeat, heat);
+      // each trail point chases the one before it, slower and cooler down the chain
+      for (let i = 0; i < 5; i++) {
+        const lx = i ? trail[(i - 1) * 3] : mouse.x;
+        const ly = i ? trail[(i - 1) * 3 + 1] : mouse.y;
+        if (trail[i * 3] < -999) {
+          trail[i * 3] = lx;
+          trail[i * 3 + 1] = ly;
+        }
+        const k = Math.min(1, dt * (3.4 - i * 0.5));
+        trail[i * 3] += (lx - trail[i * 3]) * k;
+        trail[i * 3 + 1] += (ly - trail[i * 3 + 1]) * k;
+        trail[i * 3 + 2] = mouse.z * (0.42 - i * 0.07);
+      }
+      gl.uniform3fv(uTrail, trail);
+      if (pulse.age < 1) pulse.age = Math.min(1, pulse.age + dt / 1.3);
+      gl.uniform4f(uPulse, pulse.x, pulse.y, pulse.age, animate ? 1 : 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
 
@@ -288,7 +343,7 @@ export function initAttention() {
     const frame = (now: number) => {
       raf = 0;
       if (!visible || document.hidden) return;
-      const idle = now - t0 > 5000 && mouse.target === 0 && mouse.z < 0.02;
+      const idle = now - t0 > 5000 && mouse.target === 0 && mouse.z < 0.02 && pulse.age >= 1;
       if (idle && now - lastDraw < 50) {
         if (animate) raf = requestAnimationFrame(frame);
         return;
@@ -300,6 +355,18 @@ export function initAttention() {
     const wakeMap = () => {
       if (!raf && visible && !document.hidden) raf = requestAnimationFrame(frame);
     };
+
+    // scroll progress through the pinned hero drives the heat
+    if (pin)
+      onScroll(() => {
+        const r = pin.getBoundingClientRect();
+        const total = r.height - innerHeight;
+        const h = total > 0 ? Math.max(0, Math.min(1, -r.top / total)) : 0;
+        if (Math.abs(h - heat) > 0.001) {
+          heat = h;
+          if (!raf && visible) draw(performance.now());
+        }
+      });
 
     size();
     new ResizeObserver(() => {

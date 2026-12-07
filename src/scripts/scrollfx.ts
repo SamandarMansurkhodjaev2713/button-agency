@@ -7,12 +7,60 @@ import { onScroll } from './smooth';
  * Only elements near the viewport are measured, and only when the page actually scrolls or
  * resizes — an idle page runs no per-frame JavaScript.
  */
-type Item = { el: HTMLElement; mode: string; last: number; visible: boolean };
+type Item = {
+  el: HTMLElement;
+  mode: string;
+  last: number;
+  visible: boolean;
+  prev: HTMLElement | null;
+  steps: HTMLElement[];
+  active: number;
+  state: number;
+};
+
+/** the rendered element before `el` (components leave <script>/<style> tags between sections) */
+function prevSection(el: HTMLElement) {
+  let p = el.previousElementSibling as HTMLElement | null;
+  while (p && (p.tagName === 'SCRIPT' || p.tagName === 'STYLE' || !p.offsetHeight)) p = p.previousElementSibling as HTMLElement | null;
+  return p;
+}
 
 export function initScrollFx() {
   const els = [...document.querySelectorAll<HTMLElement>('[data-progress]')];
   if (!els.length) return;
-  const items: Item[] = els.map((el) => ({ el, mode: el.dataset.progress || 'view', last: -1, visible: false }));
+  const items: Item[] = els.map((el) => ({
+    el,
+    mode: el.dataset.progress || 'view',
+    last: -1,
+    visible: false,
+    // "cover": the section slides over the one before it, which recedes (--cover on it)
+    prev: el.dataset.progress === 'cover' ? prevSection(el) : null,
+    steps: el.dataset.progress === 'pin' ? [...el.querySelectorAll<HTMLElement>('[data-step]')] : [],
+    active: -1,
+    state: -1,
+  }));
+
+  // "cover" transitions: the section before a cover section is held in place (sticky at its
+  // last screen) while the new one arrives over it. --h lets CSS compute the sticky offset;
+  // a dim layer is added so the held section can sink into the dark.
+  const moving = motionAllowed();
+  const covers = items.filter((i) => i.mode === 'cover' && i.prev && i.prev.offsetHeight > 0);
+  if (moving && covers.length) {
+    const ro = new ResizeObserver((entries) => {
+      for (const e of entries) (e.target as HTMLElement).style.setProperty('--h', `${(e.target as HTMLElement).offsetHeight}px`);
+    });
+    for (const it of covers) {
+      const prev = it.prev!;
+      prev.dataset.hold = it.el.dataset.enter || 'sheet';
+      // a dark section arriving over a dark one: the held section overheats to red first
+      if (it.el.hasAttribute('data-flood')) prev.dataset.holdFlood = '';
+      const dim = document.createElement('i');
+      dim.className = 'hold-dim';
+      dim.setAttribute('aria-hidden', 'true');
+      prev.append(dim);
+      ro.observe(prev);
+    }
+  }
 
   const io = new IntersectionObserver(
     (entries) => {
@@ -40,11 +88,23 @@ export function initScrollFx() {
   const compute = () => {
     const vh = innerHeight;
     for (const it of items) {
-      if (!it.visible) continue;
+      // cover sections are always measured: their neighbours' state must be right after a jump
+      if (!it.visible && it.mode !== 'cover') continue;
       const r = it.el.getBoundingClientRect();
       let p: number;
       const total = r.height - vh;
-      if (it.mode === 'pin' && total > 0) {
+      if (it.mode === 'cover') {
+        // 0 when the top enters at the bottom, 1 when it reaches the top of the viewport
+        p = (vh - r.top) / vh;
+        // 0 not yet · 1 arriving · 2 arrived · 3 far past (the held section can be let go)
+        const state = p <= 0 ? 0 : p < 1 ? 1 : p < 1.6 ? 2 : 3;
+        if (state !== it.state) {
+          it.state = state;
+          it.el.toggleAttribute('data-entered', state >= 2);
+          it.prev?.toggleAttribute('data-covering', state === 1 || state === 2);
+          it.prev?.toggleAttribute('data-covered', state === 3);
+        }
+      } else if (it.mode === 'pin' && total > 0) {
         // sticky track: 0 when top hits viewport top, 1 when bottom hits viewport bottom
         p = -r.top / total;
       } else if (it.mode === 'enter' || it.mode === 'pin') {
@@ -57,14 +117,34 @@ export function initScrollFx() {
       }
       p = Math.max(0, Math.min(1, p));
       if (Math.abs(p - it.last) > 0.0005) {
-        it.el.style.setProperty('--p', p.toFixed(4));
+        if (it.mode === 'cover') {
+          it.el.style.setProperty('--c', p.toFixed(4));
+          it.prev?.style.setProperty('--cover', p.toFixed(4));
+        } else it.el.style.setProperty('--p', p.toFixed(4));
         it.last = p;
+        if (it.steps.length) steps(it, p);
       }
     }
   };
 
+  // pinned step sequences: each [data-step] gets --sp (0 → 1 across its own slot)
+  const steps = (it: Item, p: number) => {
+    const n = it.steps.length;
+    const s = Math.min(n - 0.0001, p * n);
+    it.steps.forEach((st, i) => st.style.setProperty('--sp', Math.max(0, Math.min(1, s - i)).toFixed(3)));
+    const a = Math.floor(s);
+    if (a !== it.active) {
+      it.active = a;
+      it.el.dataset.active = String(a);
+      it.steps.forEach((st, i) => st.classList.toggle('is-active', i === a));
+    }
+  };
+
   if (!motionAllowed()) {
-    items.forEach((it) => it.el.style.setProperty('--p', it.mode === 'pin' ? '0' : '1'));
+    items.forEach((it) => {
+      it.el.style.setProperty('--p', it.mode === 'pin' ? '0' : '1');
+      it.el.style.setProperty('--c', '1');
+    });
     // pinned tracks still need progress for horizontal scroll to be reachable
     if (!items.some((i) => i.mode === 'pin')) return;
   }

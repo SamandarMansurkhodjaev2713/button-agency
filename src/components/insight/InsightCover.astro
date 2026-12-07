@@ -70,8 +70,9 @@ const waves = Array.from({ length: 9 }, (_, i) => i);
     aspect-ratio: 4 / 3;
     border-radius: var(--radius-lg);
     overflow: hidden;
-    background: var(--ink);
+    background: var(--ink-3);
     color: var(--paper);
+    box-shadow: inset 0 0 0 1px var(--ink-5);
     isolation: isolate;
     /* skip rendering (and the SVG animations, which run on the main thread) while off-screen */
     content-visibility: auto;
@@ -93,14 +94,14 @@ const waves = Array.from({ length: 9 }, (_, i) => i);
     opacity: 0.8;
   }
   .dot {
-    fill: rgb(241 238 231 / 0.32);
+    fill: rgb(255 255 255 / 0.32);
   }
   .bar {
-    fill: rgb(241 238 231 / 0.1);
-    stroke: rgb(241 238 231 / 0.3);
+    fill: rgb(255 255 255 / 0.1);
+    stroke: rgb(255 255 255 / 0.3);
   }
   .line {
-    stroke: rgb(241 238 231 / 0.3);
+    stroke: rgb(255 255 255 / 0.3);
     stroke-width: 1;
   }
   .hot {

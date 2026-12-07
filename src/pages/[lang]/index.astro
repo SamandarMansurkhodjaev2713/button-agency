@@ -38,15 +38,16 @@ const jsonld = graph(
 
 <Base lang={lang} title={h.title} description={h.description} path="/" xDefault={url("/")} jsonld={jsonld} current="home">
   <Hero lang={lang} />
-  <LogoMarquee title={h.logosTitle} />
   <Manifesto lang={lang} />
-  <WorkGallery lang={lang} cases={cases} />
+  <WorkGallery lang={lang} cases={cases}>
+    <LogoMarquee title={h.logosTitle} />
+  </WorkGallery>
   <ServicesList lang={lang} services={services} />
   <Goals lang={lang} services={services} />
   <IndustriesGrid lang={lang} industries={industries} />
   <Process lang={lang} />
   <Why lang={lang} />
   <InsightsPreview lang={lang} insights={insights} />
-  <FaqSection eyebrow={h.faqEyebrow} title={h.faqTitle} items={h.faq} />
+  <FaqSection eyebrow={h.faqEyebrow} title={h.faqTitle} items={h.faq} enter="sheet" />
   <CtaBand lang={lang} source="home" />
 </Base>

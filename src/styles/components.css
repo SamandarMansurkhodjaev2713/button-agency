@@ -81,7 +81,7 @@
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.28),
     inset 0 -3px 0 rgb(0 0 0 / 0.22),
-    0 10px 24px -10px rgb(228 0 58 / 0.65),
+    0 10px 24px -10px rgb(255 26 80 / 0.6),
     0 2px 4px rgb(80 0 20 / 0.18);
 }
 .btn--primary .btn__icon {
@@ -92,7 +92,7 @@
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.3),
     inset 0 -3px 0 rgb(0 0 0 / 0.22),
-    0 18px 36px -14px rgb(228 0 58 / 0.75),
+    0 18px 36px -14px rgb(255 26 80 / 0.7),
     0 2px 4px rgb(80 0 20 / 0.18);
 }
 .btn--primary:active {
@@ -100,7 +100,7 @@
   box-shadow:
     inset 0 2px 6px rgb(0 0 0 / 0.28),
     inset 0 -1px 0 rgb(0 0 0 / 0.1),
-    0 4px 10px -6px rgb(228 0 58 / 0.6);
+    0 4px 10px -6px rgb(255 26 80 / 0.55);
 }
 [data-theme='red'] .btn--primary,
 html[data-page-theme='red'] .hdr .btn--primary {
@@ -172,7 +172,7 @@ html[data-page-theme='red'] .hdr .btn--primary .btn__icon {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   column-gap: clamp(1rem, 2vw, 2rem);
-  row-gap: 1.75rem;
+  row-gap: clamp(1.25rem, 2.4vw, 2rem);
   align-items: end;
   margin-bottom: clamp(3rem, 7vw, 6.5rem);
 }
@@ -180,12 +180,15 @@ html[data-page-theme='red'] .hdr .btn--primary .btn__icon {
   grid-column: 1 / -1;
 }
 .sec-head__title {
-  grid-column: 1 / span 8;
+  grid-column: 1 / -1;
+
 }
 .sec-head__aside {
-  grid-column: 9 / -1;
+  grid-column: 8 / -1;
   color: var(--muted);
-  max-width: 34ch;
+  max-width: 36ch;
+  font-size: clamp(1.02rem, 1.15vw, 1.15rem);
+  line-height: 1.5;
 }
 .sec-head__aside > * + * {
   margin-top: 1.25rem;
@@ -452,22 +455,6 @@ a.card:hover {
   height: 1em;
 }
 
-/* ── Grain overlay ─────────────────────────────────────── */
-.grain {
-  position: fixed;
-  inset: -50%;
-  z-index: 90;
-  pointer-events: none;
-  opacity: 0.05;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  mix-blend-mode: multiply;
-}
-html[data-page-theme='ink'] .grain {
-  mix-blend-mode: screen;
-  opacity: 0.06;
-  filter: invert(1);
-}
-
 /* ── Shared template blocks ───────────────────────────── */
 .ticks {
   display: grid;
@@ -542,11 +529,11 @@ html[data-page-theme='ink'] .grain {
   padding-block: clamp(3rem, 7vw, 6rem);
 }
 /* Directly after a same-background section (FAQ) the section's own bottom padding is the gap. */
-.section[data-section-theme='paper'] + .rel[data-section-theme='paper'] {
+.section[data-section-theme='ink'] + .rel[data-section-theme='ink'] {
   padding-top: 0;
 }
 /* …and before one, the pair adds up to a single section gap. */
-.rel[data-section-theme='paper'] + .section[data-section-theme='paper'] {
+.rel[data-section-theme='ink'] + .section[data-section-theme='ink'] {
   padding-top: calc(var(--section) - clamp(3rem, 7vw, 6rem));
 }
 .rel__h {
@@ -580,8 +567,8 @@ html[data-page-theme='ink'] .grain {
   transition: transform 0.45s var(--ease-out);
 }
 .rel__list a:hover {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--paper);
+  color: var(--ink);
   box-shadow: none;
 }
 .rel__list a:hover > svg {
@@ -598,7 +585,7 @@ html[data-page-theme='ink'] .grain {
   color: var(--muted);
 }
 .rel__list a:hover .rel__s {
-  color: rgb(241 238 231 / 0.7);
+  color: rgb(11 11 13 / 0.68);
 }
 
 /* Narrow phones: long Uzbek/Russian chips wrap instead of pushing the page sideways. */
@@ -606,4 +593,171 @@ html[data-page-theme='ink'] .grain {
   .chip {
     white-space: normal;
   }
+}
+
+/* ── Section transitions ─────────────────────────────────
+   A [data-progress='cover'] section arrives over the one before it (--c: 0 → 1, by scrollfx).
+   The section before is held on its last screen (sticky) and sinks into the dark; the new one
+   enters in the manner named by data-enter:
+     sheet    a rounded sheet slides up while the old screen shrinks back like a card
+     columns  the new screen rises as uneven bars, like an equaliser
+     dome     it swells up from the bottom edge as a huge circle — the "button"
+     tilt     its leading edge comes in slanted and straightens as it lands            */
+[data-progress='cover'] {
+  --c: 1;
+  --o: calc(1 - var(--c));
+  --cover-r: clamp(1.5rem, 4.5vw, 4.5rem);
+  position: relative;
+  z-index: 2;
+}
+main > * {
+  position: relative;
+}
+
+/* the held section */
+[data-hold] {
+  --cover: 0;
+}
+[data-hold]:not([data-covered]) {
+  position: sticky !important;
+  top: min(0px, calc(100lvh - var(--h, 100lvh))) !important;
+}
+[data-hold][data-covering] {
+  will-change: transform;
+}
+.hold-dim {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: #000;
+  opacity: calc(var(--cover) * 0.4);
+  pointer-events: none;
+  border-radius: inherit;
+}
+/* dark over dark would not read: the held section heats up to brand red (the hero's own
+   gesture) and the next one is cut out of that red */
+[data-hold][data-hold-flood] > .hold-dim {
+  background: var(--red-ui);
+  opacity: clamp(0, calc(var(--cover) * 2.2), 1);
+}
+[data-hold][data-covered] > .hold-dim,
+[data-hold]:not([data-covering]) > .hold-dim {
+  display: none;
+}
+
+/* sheet */
+[data-progress='cover']:not([data-enter]),
+[data-enter='sheet'] {
+  border-radius: calc(var(--o) * var(--cover-r)) calc(var(--o) * var(--cover-r)) 0 0;
+  box-shadow:
+    0 -2rem 5rem -1rem rgb(0 0 0 / calc(var(--o) * 0.6)),
+    inset 0 1px 0 rgb(255 255 255 / calc(var(--o) * 0.16));
+}
+[data-hold='sheet'][data-covering] {
+  transform: scale(calc(1 - var(--cover) * 0.09));
+  transform-origin: 50% calc(100% - 50lvh);
+  border-radius: calc(var(--cover) * var(--cover-r, 3rem));
+  overflow: clip;
+}
+[data-hold='sheet'] > .hold-dim {
+  opacity: calc(var(--cover) * 0.6);
+}
+
+/* columns: five bars with different delays; each overtakes the scroll */
+[data-enter='columns']:not([data-entered]) {
+  --k: calc(var(--c) * 100lvh);
+  --a: calc(var(--k) * (1 - clamp(0, var(--c) * 2.2, 1)));
+  --b: calc(var(--k) * (1 - clamp(0, var(--c) * 2.2 - 0.5, 1)));
+  --d: calc(var(--k) * (1 - clamp(0, var(--c) * 2.2 - 0.2, 1)));
+  --e: calc(var(--k) * (1 - clamp(0, var(--c) * 2.2 - 0.85, 1)));
+  --f: calc(var(--k) * (1 - clamp(0, var(--c) * 2.2 - 0.35, 1)));
+  clip-path: polygon(
+    0 var(--a),
+    20% var(--a),
+    20% var(--b),
+    40% var(--b),
+    40% var(--d),
+    60% var(--d),
+    60% var(--e),
+    80% var(--e),
+    80% var(--f),
+    100% var(--f),
+    100% 100%,
+    0 100%
+  );
+}
+
+/* dome */
+[data-enter='dome']:not([data-entered]) {
+  clip-path: ellipse(
+    calc(var(--c) * var(--c) * var(--c) * 420vw + 6vw) calc(var(--c) * 104lvh) at 50% calc(var(--c) * 100lvh)
+  );
+}
+
+/* tilt */
+[data-enter='tilt']:not([data-entered]) {
+  clip-path: polygon(0 calc(var(--o) * 22vw), 100% 0, 100% 100%, 0 100%);
+}
+[data-enter='tilt-r']:not([data-entered]) {
+  clip-path: polygon(0 0, 100% calc(var(--o) * 22vw), 100% 100%, 0 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-progress='cover'] {
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    clip-path: none !important;
+  }
+}
+html.motion-off [data-progress='cover'] {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  clip-path: none !important;
+}
+
+/* ── Custom cursor (fine pointers, added by cursor.ts) ───── */
+.cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 200;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.cursor.is-on {
+  opacity: 1;
+}
+.cursor__label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 5.6rem;
+  height: 5.6rem;
+  margin: -2.8rem 0 0 -2.8rem;
+  border-radius: 50%;
+  background: var(--red-ui);
+  color: transparent;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+  scale: 0.12;
+  transition:
+    scale 0.55s var(--ease-out),
+    color 0.25s;
+}
+.cursor.is-label .cursor__label {
+  scale: 1;
+  color: var(--white);
+}
+.cursor.is-down .cursor__label {
+  scale: 0.08;
+}
+.cursor.is-label.is-down .cursor__label {
+  scale: 0.86;
 }

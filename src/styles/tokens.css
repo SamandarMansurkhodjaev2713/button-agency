@@ -37,41 +37,45 @@
   line-gap-override: 0%;
 }
 :root {
-  /* colour */
-  --paper: #f1eee7;
-  --paper-2: #e7e3d9;
-  --paper-3: #dcd7cb;
-  --ink: #0d0d0f;
-  --ink-2: #16161a;
-  --ink-3: #232328;
-  --red: #ff003c;
-  --red-ui: #e4003a; /* white text on this passes WCAG AA */
-  --red-deep: #b8002f;
+  /* colour — the palette of button-marketing-agency.uz: a dark site, one hot red, white type */
+  --ink: #0b0b0d; /* page */
+  --ink-2: #151417; /* raised sections, footer */
+  --ink-3: #1f1d22; /* cards on raised sections */
+  --ink-4: #26242a; /* hairlines */
+  --ink-5: #2e2b31;
+  --paper: #ffffff;
+  --paper-2: #f7f6f7; /* body type */
+  --paper-3: #e6e3e5;
+  --red: #ff1a50;
+  --red-ui: #ff1a50;
+  --red-press: #d40032;
+  --red-deep: #b80029;
+  --green: #12b76a;
   --white: #ffffff;
 
-  /* theme (paper by default) */
-  --bg: var(--paper);
-  --fg: var(--ink);
-  --muted: #5b5852;
-  --line: rgb(13 13 15 / 0.14);
-  --line-strong: rgb(13 13 15 / 0.32);
-  --surface: rgb(13 13 15 / 0.04);
-  --surface-2: rgb(13 13 15 / 0.07);
-  --accent-text: var(--red-ui);
+  /* theme (ink by default) */
+  --bg: var(--ink);
+  --fg: var(--paper-2);
+  --muted: #9b959b;
+  --line: #26242a;
+  --line-strong: rgb(255 255 255 / 0.3);
+  --surface: #151417;
+  --surface-2: #1f1d22;
+  --accent-text: #ff1a50;
 
   /* type */
   --font-sans: 'Onest', 'Onest Fallback', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  --fs-mega: clamp(3.3rem, 12.2vw, 13.5rem);
-  --fs-display: clamp(2.5rem, 6.6vw, 7.25rem);
-  --fs-h1: clamp(2.5rem, 6.4vw, 6.25rem);
-  --fs-h2: clamp(2.15rem, 5.2vw, 5.4rem);
-  --fs-h3: clamp(1.35rem, 2vw, 1.9rem);
-  --fs-h4: clamp(1.1rem, 1.3vw, 1.3rem);
-  --fs-lead: clamp(1.15rem, 1.55vw, 1.5rem);
-  --fs-body: clamp(1rem, 0.96rem + 0.18vw, 1.125rem);
+  --fs-mega: clamp(3.6rem, 14vw, 16rem);
+  --fs-display: clamp(2.9rem, 8.2vw, 9.25rem);
+  --fs-h1: clamp(2.7rem, 7vw, 7.5rem);
+  --fs-h2: clamp(2.35rem, 5.9vw, 6.4rem);
+  --fs-h3: clamp(1.45rem, 2.3vw, 2.35rem);
+  --fs-h4: clamp(1.12rem, 1.35vw, 1.4rem);
+  --fs-lead: clamp(1.18rem, 1.65vw, 1.7rem);
+  --fs-body: clamp(1rem, 0.96rem + 0.2vw, 1.15rem);
   --fs-small: 0.9rem;
-  --fs-label: 0.75rem;
+  --fs-label: 0.76rem;
 
   /* space */
   --gutter: clamp(1.25rem, 3.6vw, 3.5rem);
@@ -84,30 +88,42 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-press: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-expo: cubic-bezier(0.87, 0, 0.13, 1);
   --dur: 0.7s;
 
-  color-scheme: light;
+  color-scheme: dark;
 }
 
+/* Three surfaces, as on the original site: ink (page), coal (raised), red (the button). */
 [data-theme='ink'] {
   --bg: var(--ink);
-  --fg: var(--paper);
-  --muted: #a19e96;
-  --line: rgb(241 238 231 / 0.14);
-  --line-strong: rgb(241 238 231 / 0.34);
-  --surface: rgb(241 238 231 / 0.05);
-  --surface-2: rgb(241 238 231 / 0.09);
-  --accent-text: var(--red);
-  color-scheme: dark;
+  --fg: var(--paper-2);
+  --muted: #9b959b;
+  --line: #26242a;
+  --line-strong: rgb(255 255 255 / 0.3);
+  --surface: #151417;
+  --surface-2: #1f1d22;
+  --accent-text: #ff1a50;
+}
+
+[data-theme='coal'] {
+  --bg: var(--ink-2);
+  --fg: var(--paper-2);
+  --muted: #9b959b;
+  --line: #2e2b31;
+  --line-strong: rgb(255 255 255 / 0.3);
+  --surface: #1f1d22;
+  --surface-2: #26242a;
+  --accent-text: #ff1a50;
 }
 
 [data-theme='red'] {
   --bg: var(--red-ui);
   --fg: var(--white);
-  --muted: rgb(255 255 255 / 0.82);
-  --line: rgb(255 255 255 / 0.24);
-  --line-strong: rgb(255 255 255 / 0.5);
-  --surface: rgb(255 255 255 / 0.08);
-  --surface-2: rgb(255 255 255 / 0.14);
+  --muted: rgb(255 255 255 / 0.86);
+  --line: rgb(255 255 255 / 0.28);
+  --line-strong: rgb(255 255 255 / 0.55);
+  --surface: rgb(255 255 255 / 0.1);
+  --surface-2: rgb(255 255 255 / 0.16);
   --accent-text: var(--white);
 }

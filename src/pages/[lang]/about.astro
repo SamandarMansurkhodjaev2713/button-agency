@@ -36,7 +36,7 @@ const jsonld = graph(
 <Base lang={lang} title={A.title} description={A.description} path="/about/" jsonld={jsonld} current="about">
   <PageHero lang={lang} crumbs={crumbs} h1={A.h1} lead={A.lead} source="about" />
 
-  <section class="ab-story section" data-section-theme="ink" data-theme="ink" aria-labelledby="story-title">
+  <section class="ab-story section" data-section-theme="coal" data-theme="coal" aria-labelledby="story-title">
     <div class="wrap ab-story__grid">
       <h2 class="h1" id="story-title" data-reveal="up">{A.storyTitle}</h2>
       <div class="ab-story__text" data-reveal="stagger">
@@ -59,7 +59,7 @@ const jsonld = graph(
     </div>
   </section>
 
-  <section class="section" data-section-theme="paper" aria-labelledby="team-title">
+  <section class="section" data-section-theme="ink" aria-labelledby="team-title">
     <div class="wrap">
       <SecHead title={A.teamTitle} id="team-title" size="h1" />
       <ul class="ab-team" role="list" data-reveal="stagger">
@@ -78,7 +78,7 @@ const jsonld = graph(
 
   <Why lang={lang} />
 
-  <section class="section ab-rec" data-section-theme="paper" aria-labelledby="rec-title">
+  <section class="section ab-rec" data-section-theme="ink" aria-labelledby="rec-title">
     <div class="wrap">
       <SecHead title={A.recognitionTitle} id="rec-title" size="h1" />
       <ul class="ab-rec__list" role="list">

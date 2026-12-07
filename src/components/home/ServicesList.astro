@@ -3,7 +3,6 @@ import type { CollectionEntry } from 'astro:content';
 import { lp, type Locale } from '~/i18n/locales';
 import { t } from '~/i18n/ui';
 import { slugOf } from '~/lib/content';
-import { pad2 } from '~/lib/text';
 import SecHead from '../SecHead.astro';
 import Icon from '../Icon.astro';
 
@@ -19,32 +18,38 @@ const d = t(lang);
 const h = d.home;
 ---
 
-<section class:list={['sl', showHead && 'section']} id={showHead ? 'services' : undefined} data-section-theme="paper" aria-labelledby={showHead ? 'sl-title' : undefined}>
+<section
+  class:list={['sl', showHead && 'section']}
+  id={showHead ? 'services' : undefined}
+  data-section-theme="ink"
+  data-theme={showHead ? 'ink' : undefined}
+  data-progress={showHead ? 'cover' : undefined}
+  aria-labelledby={showHead ? 'sl-title' : undefined}
+>
   <div class="wrap">
     {
       showHead && (
         <SecHead eyebrow={h.servicesEyebrow} title={h.servicesTitle} id="sl-title" size="display">
-          <p class="lead">{h.servicesText}</p>
+          <p>{h.servicesText}</p>
         </SecHead>
       )
     }
 
     <ol class="sl__list" role="list">
       {
-        services.map((s, i) => (
-          <li class="sl__row" data-reveal="line" style={`--d:${i * 0.05}s`}>
+        services.map((s) => (
+          <li class="sl__row" data-reveal="up">
             <a href={lp(lang, `/services/${slugOf(s)}/`)} class="sl__link" data-cursor={d.cta.more}>
-              <span class="sl__idx num">{pad2(i + 1)}</span>
-              <div class="sl__name">
-                <H class="sl__title">{s.data.navTitle}</H>
-                <span class="sl__kicker muted">{s.data.kicker}</span>
+              <H class="sl__title">
+                <span class="sl__title-in">{s.data.navTitle}</span>
+              </H>
+              <div class="sl__meta">
+                <span class="sl__kicker">{s.data.kicker}</span>
+                <span class="sl__summary">{s.data.summary}</span>
+                <span class="sl__inc" aria-hidden="true">
+                  {s.data.includes.slice(0, 4).map((x) => x.title).join(' · ')}
+                </span>
               </div>
-              <span class="sl__summary">{s.data.summary}</span>
-              <span class="sl__chips" aria-hidden="true">
-                {s.data.includes.slice(0, 3).map((x) => (
-                  <span class="chip">{x.title}</span>
-                ))}
-              </span>
               <span class="sl__go" aria-hidden="true">
                 <Icon name="arrow" />
               </span>
@@ -62,111 +67,107 @@ const h = d.home;
     padding-bottom: clamp(3rem, 7vw, 6rem);
   }
   .sl__list {
-    border-top: 1px solid var(--line-strong);
-    counter-reset: s;
+    border-top: 1px solid var(--fg);
   }
   .sl__row {
-    border-bottom: 1px solid var(--line-strong);
+    position: relative;
+    border-bottom: 1px solid var(--line);
   }
   .sl__link {
     position: relative;
     display: grid;
-    grid-template-columns: 3.5rem minmax(0, 1.3fr) minmax(0, 1fr) auto;
-    grid-template-areas:
-      'idx name summary go'
-      'idx name chips go';
-    gap: 0.6rem 2rem;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr) auto;
+    gap: 1rem clamp(1.5rem, 3vw, 3.5rem);
     align-items: center;
-    padding-block: clamp(1.6rem, 3vw, 2.6rem);
+    padding: clamp(1.6rem, 3vw, 2.8rem) 0;
     isolation: isolate;
+    transition:
+      color 0.45s var(--ease-out),
+      padding 0.7s var(--ease-out);
   }
+  /* the row fills with red from the left, like a key being pressed */
   .sl__link::before {
     content: '';
     position: absolute;
-    inset: 0 calc(var(--gutter) * -0.5);
-    border-radius: var(--radius);
-    background: var(--ink);
-    transform: scaleY(0);
-    transform-origin: bottom;
-    transition: transform 0.6s var(--ease-out);
+    inset: 0 calc(var(--gutter) * -1);
+    background: var(--red-ui);
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 0.75s var(--ease-expo);
     z-index: -1;
   }
-  .sl__idx {
-    grid-area: idx;
-    font-size: 0.85rem;
-    color: var(--muted);
-    align-self: start;
-    padding-top: 0.9rem;
-  }
-  .sl__name {
-    grid-area: name;
-    display: grid;
-    gap: 0.5rem;
-  }
   .sl__title {
-    font-weight: 560;
-    font-size: clamp(2rem, 4.6vw, 4.4rem);
-    font-weight: 560;
-    letter-spacing: -0.045em;
-    line-height: 0.98;
-    transition: transform 0.6s var(--ease-out);
+    font-size: clamp(2.5rem, 6.4vw, 7.6rem);
+    font-weight: 600;
+    letter-spacing: -0.058em;
+    line-height: 0.9;
+  }
+  .sl__title-in {
+    display: inline-block;
+    transition: transform 0.8s var(--ease-out);
+  }
+  .sl__meta {
+    display: grid;
+    gap: 0.55rem;
+    align-content: center;
+    max-width: 40ch;
   }
   .sl__kicker {
-    font-size: 0.95rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--accent-text);
+    transition: color 0.45s;
   }
   .sl__summary {
-    grid-area: summary;
-    color: var(--muted);
-    max-width: 38ch;
-    align-self: end;
+    font-size: clamp(1rem, 1.1vw, 1.1rem);
+    line-height: 1.45;
   }
-  .sl__chips {
-    grid-area: chips;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-    align-self: start;
+  .sl__inc {
+    font-size: 0.85rem;
+    color: var(--muted);
+    transition: color 0.45s;
   }
   .sl__go {
-    grid-area: go;
-    width: clamp(3rem, 5vw, 4.4rem);
+    width: clamp(3.2rem, 5vw, 4.8rem);
     aspect-ratio: 1;
     border-radius: 50%;
     display: grid;
     place-items: center;
     box-shadow: inset 0 0 0 1px var(--line-strong);
     transition:
-      background-color 0.4s,
-      color 0.4s,
-      box-shadow 0.4s;
+      background-color 0.45s,
+      color 0.45s,
+      box-shadow 0.45s,
+      transform 0.7s var(--ease-press);
   }
   .sl__go :global(svg) {
-    width: 1.15rem;
-    transition: transform 0.6s var(--ease-out);
+    width: 1.2rem;
+    transition: transform 0.7s var(--ease-out);
   }
   @media (hover: hover) {
-    .sl__link:hover::before {
-      transform: scaleY(1);
+    .sl__list:hover .sl__row:not(:hover) {
+      opacity: 0.38;
+    }
+    .sl__row {
+      transition: opacity 0.5s var(--ease-out);
     }
     .sl__link:hover {
-      color: var(--paper);
+      color: var(--white);
     }
-    .sl__link:hover .sl__summary,
+    .sl__link:hover::before {
+      clip-path: inset(0 0 0 0);
+    }
+    .sl__link:hover .sl__title-in {
+      transform: translateX(clamp(0.8rem, 2vw, 2rem));
+    }
     .sl__link:hover .sl__kicker,
-    .sl__link:hover .sl__idx {
-      color: rgb(241 238 231 / 0.7);
-    }
-    .sl__link:hover .chip {
-      color: var(--paper);
-      box-shadow: inset 0 0 0 1px rgb(241 238 231 / 0.3);
-    }
-    .sl__link:hover .sl__title {
-      transform: translateX(0.6rem);
+    .sl__link:hover .sl__inc {
+      color: rgb(255 255 255 / 0.85);
     }
     .sl__link:hover .sl__go {
-      background: var(--red-ui);
-      color: var(--white);
+      background: var(--white);
+      color: var(--red-ui);
       box-shadow: none;
+      transform: scale(1.08);
     }
     .sl__link:hover .sl__go :global(svg) {
       transform: rotate(45deg);
@@ -178,31 +179,18 @@ const h = d.home;
   }
   @media (max-width: 960px) {
     .sl__link {
-      grid-template-columns: 2.4rem minmax(0, 1fr) auto;
-      grid-template-areas:
-        'idx name go'
-        'idx summary summary'
-        'idx chips chips';
-      gap: 0.8rem 1rem;
-    }
-    .sl__summary {
-      align-self: start;
-    }
-  }
-  /* Phones: number and arrow share the top row, the title gets the full width. */
-  @media (max-width: 560px) {
-    .sl__link {
       grid-template-columns: minmax(0, 1fr) auto;
-      grid-template-areas:
-        'idx go'
-        'name name'
-        'summary summary'
-        'chips chips';
-      gap: 0.7rem 1rem;
+      gap: 1rem;
     }
-    .sl__idx {
-      align-self: center;
-      padding-top: 0;
+    .sl__title {
+      grid-column: 1;
+    }
+    .sl__go {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    .sl__meta {
+      grid-column: 1 / -1;
     }
   }
 </style>

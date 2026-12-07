@@ -12,6 +12,7 @@ import { initMotionToggle, motionAllowed } from './prefs';
 import { initCounters } from './counters';
 import { initAnalytics } from './analytics';
 import { initScrollFx } from './scrollfx';
+import { initCursor } from './cursor';
 
 const html = document.documentElement;
 
@@ -91,6 +92,7 @@ function boot() {
   initScrollFx();
   initCounters();
   initMagnetic();
+  initCursor();
   initLead();
   initTransitions();
   initLangMemory();

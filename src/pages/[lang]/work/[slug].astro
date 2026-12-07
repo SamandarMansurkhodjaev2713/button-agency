@@ -65,8 +65,8 @@ const jsonld = graph(
 );
 ---
 
-<Base lang={lang} title={c.title} description={c.description} path={path} jsonld={jsonld} ogType="article" published={iso(c.published)} modified={modified} current="work" theme="ink">
-  <section class="cs-hero" data-section-theme="ink" data-theme="ink" aria-labelledby="page-title">
+<Base lang={lang} title={c.title} description={c.description} path={path} jsonld={jsonld} ogType="article" published={iso(c.published)} modified={modified} current="work" theme="coal">
+  <section class="cs-hero" data-section-theme="coal" data-theme="coal" aria-labelledby="page-title">
     <div class="wrap cs-hero__grid">
       <div class="cs-hero__crumbs intro-fade"><Breadcrumbs items={crumbs} label={d.breadcrumbHome} /></div>
       <div class="cs-hero__text">
@@ -120,7 +120,7 @@ const jsonld = graph(
     </div>
   </section>
 
-  <section class="cs-story section" data-section-theme="paper" aria-label={`${L.task} · ${L.approach} · ${L.result}`}>
+  <section class="cs-story section" data-section-theme="ink" aria-label={`${L.task} · ${L.approach} · ${L.result}`}>
     <div class="wrap">
       <div class="cs-tar" data-reveal="stagger">
         <div><h2 class="label cs-tar__h">{L.task}</h2><p>{c.task}</p></div>
@@ -173,7 +173,7 @@ const jsonld = graph(
     </div>
   </section>
 
-  <section class="cs-next" data-section-theme="paper" aria-labelledby="next-title">
+  <section class="cs-next" data-section-theme="ink" aria-labelledby="next-title">
     <div class="wrap cs-next__grid">
       <div>
         <p class="label muted" id="next-title">{L.next}</p>

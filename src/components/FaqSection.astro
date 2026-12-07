@@ -7,12 +7,22 @@ interface Props {
   title: string[] | string;
   items: { q: string; a: string }[];
   id?: string;
-  theme?: 'paper' | 'ink';
+  theme?: 'ink' | 'coal';
+  /** arrive over the previous section with a scroll transition (see components.css) */
+  enter?: 'sheet' | 'columns' | 'dome' | 'tilt' | 'tilt-r';
 }
-const { eyebrow, title, items, id = 'faq', theme = 'paper' } = Astro.props;
+const { eyebrow, title, items, id = 'faq', theme = 'ink', enter } = Astro.props;
 ---
 
-<section class="faqs section" id={id} data-section-theme={theme} data-theme={theme === 'ink' ? 'ink' : undefined} aria-labelledby={`${id}-title`}>
+<section
+  class="faqs section"
+  id={id}
+  data-section-theme={theme}
+  data-theme={theme === 'coal' ? 'coal' : enter ? 'ink' : undefined}
+  data-progress={enter ? 'cover' : undefined}
+  data-enter={enter}
+  aria-labelledby={`${id}-title`}
+>
   <div class="wrap faqs__grid">
     <SecHead eyebrow={eyebrow} title={title} id={`${id}-title`} size="h1" />
     <Faq items={items} />

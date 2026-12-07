@@ -32,7 +32,7 @@ const jsonld = graph(
 
 <Base lang={lang} title={hub.title} description={hub.description} path="/work/" jsonld={jsonld} current="work">
   <PageHero lang={lang} crumbs={crumbs} h1={hub.h1} lead={hub.lead} cta={false} />
-  <section class="wk" data-section-theme="paper" aria-label={hub.h1}>
+  <section class="wk" data-section-theme="ink" aria-label={hub.h1}>
     <div class="wrap">
       <div class="wk__filter" data-filter="#case-list" role="group" aria-label={d.nav.industries}>
         <button type="button" class="chip wk__btn" data-filter-value="*" aria-pressed="true">{hub.filterAll}</button>
@@ -66,8 +66,8 @@ const jsonld = graph(
     padding: 0.6em 1.1em;
   }
   .wk__btn[aria-pressed='true'] {
-    background: var(--ink);
-    color: var(--paper);
+    background: var(--paper);
+    color: var(--ink);
     box-shadow: none;
   }
   :global(html:not(.js)) .wk__filter {

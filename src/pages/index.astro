@@ -42,7 +42,7 @@ const lines: Record<string, string> = {
     <meta property="og:title" content={g.title} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={abs(url('/og/en.png'), site)} />
-    <meta name="theme-color" content="#0d0d0f" />
+    <meta name="theme-color" content="#0b0b0d" />
     <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
     <link rel="preload" href={onestLat} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={onestCyr} as="font" type="font/woff2" crossorigin />
@@ -99,11 +99,11 @@ const lines: Record<string, string> = {
     line-height: 0.98;
   }
   .gw__h span:not(:first-child) {
-    color: rgb(241 238 231 / 0.42);
+    color: rgb(255 255 255 / 0.42);
   }
   .gw__list {
     display: grid;
-    border-top: 1px solid rgb(241 238 231 / 0.18);
+    border-top: 1px solid rgb(255 255 255 / 0.18);
   }
   .gw__list a {
     display: flex;
@@ -112,7 +112,7 @@ const lines: Record<string, string> = {
     align-items: baseline;
     gap: 0.4rem 2rem;
     padding: 1.4rem 0;
-    border-bottom: 1px solid rgb(241 238 231 / 0.18);
+    border-bottom: 1px solid rgb(255 255 255 / 0.18);
     transition:
       color 0.3s,
       padding 0.4s var(--ease-out);
@@ -128,6 +128,6 @@ const lines: Record<string, string> = {
     letter-spacing: -0.035em;
   }
   .gw__line {
-    color: rgb(241 238 231 / 0.6);
+    color: rgb(255 255 255 / 0.6);
   }
 </style>

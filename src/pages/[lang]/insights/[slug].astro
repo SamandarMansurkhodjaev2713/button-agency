@@ -68,7 +68,7 @@ const jsonld = graph(
 
 <Base lang={lang} title={a.title} description={a.description} path={path} jsonld={jsonld} ogType="article" published={published} modified={modified} current="insights">
   <article class="ar" aria-labelledby="page-title">
-    <header class="ar-hero" data-section-theme="paper">
+    <header class="ar-hero" data-section-theme="ink">
       <div class="wrap ar-hero__grid">
         <div class="intro-fade"><Breadcrumbs items={crumbs} label={d.breadcrumbHome} /></div>
         <p class="ar-meta label intro-up" style="--d:.1s">
@@ -86,7 +86,7 @@ const jsonld = graph(
       </div>
     </header>
 
-    <div class="wrap ar-body" data-section-theme="paper">
+    <div class="wrap ar-body" data-section-theme="ink">
       <aside class="ar-side">
         {
           body.toc.length > 1 && (
@@ -152,7 +152,7 @@ const jsonld = graph(
 
   {
     more.length > 0 && (
-      <section class="ar-more" data-section-theme="paper" aria-labelledby="more-title">
+      <section class="ar-more" data-section-theme="ink" aria-labelledby="more-title">
         <div class="wrap">
           <h2 class="h2 ar-more__h" id="more-title">{L.more}</h2>
           <ul class="ar-more__grid" role="list">

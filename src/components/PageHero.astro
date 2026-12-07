@@ -19,10 +19,10 @@ interface Props {
   cta?: string | false;
   ctaContext?: string;
   source?: string;
-  theme?: 'paper' | 'ink';
+  theme?: 'ink' | 'coal';
   size?: 'xl' | 'l';
 }
-const { lang, crumbs, kicker, h1, lead, cta, ctaContext, source = 'page', theme = 'paper', size = 'xl' } = Astro.props;
+const { lang, crumbs, kicker, h1, lead, cta, ctaContext, source = 'page', theme = 'ink', size = 'xl' } = Astro.props;
 const d = t(lang);
 const words = splitWords(h1);
 const hasAside = Astro.slots.has('aside');

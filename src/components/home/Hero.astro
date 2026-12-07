@@ -2,15 +2,13 @@
 /**
  * Hero — "topography of attention". Marketing is the craft of directing attention, so the
  * background is a live contour heat map read like eye-tracking software: peaks form over the
- * headline in reading order and the visitor's cursor raises its own hill. No buttons here on purpose: the headline is the product.
- * Everything visual is decorative (aria-hidden); the content is plain, indexable text.
- *
- * Layout is anchored to the top: nothing below the headline can push it around while fonts,
- * animations or the mobile browser bar settle.
+ * headline in reading order and the visitor's cursor raises its own hill. Scrolling overheats
+ * the map until the screen is brand red, and "Why BUTTON" continues on red.
+ * No buttons here on purpose: the headline is the product. The map is decorative (aria-hidden).
  */
 import { type Locale } from '~/i18n/locales';
 import { t } from '~/i18n/ui';
-import { splitLines } from '~/lib/text';
+import { splitWords } from '~/lib/text';
 
 interface Props {
   lang: Locale;
@@ -18,56 +16,110 @@ interface Props {
 const { lang } = Astro.props;
 const d = t(lang);
 const h = d.home;
-const lines = splitLines(h.h1Lines);
 const proof = h.proof.slice(0, 3);
+
+// Each line is sized to run the full width of the screen: em-width estimated from the
+// character count (Onest 600 with tight tracking ≈ 0.5em per glyph), capped by height.
+let idx = 0;
+const lines = h.h1Lines.map((line) => {
+  const plain = line.replace(/<[^>]+>/g, '');
+  const units = [...plain].reduce((w, ch) => w + (/\s/.test(ch) ? 0.22 : /[.,‘’']/.test(ch) ? 0.24 : /[шщжмюыШЩЖМЮЫmwMW]/.test(ch) ? 0.66 : 0.5), 0);
+  const r = splitWords(line, idx);
+  idx += r.count;
+  return { html: r.html, fit: (100 / units).toFixed(2) };
+});
 ---
 
-<section class="hero" data-hero data-attention data-section-theme="paper" data-theme="paper" aria-labelledby="hero-title">
-  <canvas class="hero__heat" data-heat aria-hidden="true"></canvas>
+<section class="hero" data-hero data-section-theme="ink" data-theme="ink" aria-labelledby="hero-title">
+  <div class="hero__pin" data-progress="pin">
+    <div class="hero__sticky" data-attention>
+      <canvas class="hero__heat" data-heat aria-hidden="true"></canvas>
 
-  <div class="hero__inner wrap">
-    <div class="hero__hud intro-fade" style="--d:.2s" aria-hidden="true">
-      <span class="hero__rec"></span>
-      <span class="hero__hud-label">{h.heatCaption}</span>
-      <span class="hero__clock num" data-hero-clock>00:00.0</span>
-    </div>
+      <div class="hero__inner wrap">
+        <div class="hero__hud intro-fade" style="--d:.2s" aria-hidden="true">
+          <span class="hero__rec"></span>
+          <span class="hero__hud-label">{h.heatCaption}</span>
+          <span class="hero__clock num" data-hero-clock>00:00.0</span>
+        </div>
 
-    <h1 class="hero__title" id="hero-title">
-      <span class="hero__kicker intro-up" style="--d:.1s">{h.h1Kicker}</span>
-      <span class="hero__display intro" set:html={lines} />
-    </h1>
+        <h1 class="hero__title" id="hero-title">
+          <span class="hero__kicker intro-up" style="--d:.15s">{h.h1Kicker}</span>
+          <span class="hero__display intro">
+            {lines.map((l, i) => <span class:list={['hero__line', 'line', `hero__line--${i + 1}`]} style={`--fit:${l.fit}`} set:html={l.html} />)}
+          </span>
+        </h1>
 
-    <div class="hero__foot">
-      <p class="hero__lead intro-up" style="--d:.7s">{h.lead}</p>
-      <ul class="hero__proof intro-up" style="--d:.85s" role="list">
-        {
-          proof.map((p) => (
-            <li>
-              <span class="hero__proof-value num">{p.value}</span>
-              <span class="hero__proof-label">{p.label}</span>
-            </li>
-          ))
-        }
-      </ul>
-      <a class="hero__scroll intro-up" style="--d:1s" href="#works" data-gaze-target="cta">
-        <span class="hero__scroll-track" aria-hidden="true"><span></span></span>
-        {d.cta.secondary}
-      </a>
+        <div class="hero__foot">
+          <p class="hero__lead intro-up" style="--d:.7s">{h.lead}</p>
+          <ul class="hero__proof intro-up" style="--d:.85s" role="list">
+            {
+              proof.map((p) => (
+                <li>
+                  <span class="hero__proof-value num">{p.value}</span>
+                  <span class="hero__proof-label">{p.label}</span>
+                </li>
+              ))
+            }
+          </ul>
+          <a class="hero__scroll intro-up" style="--d:1s" href="#works" data-gaze-target="cta">
+            <span class="hero__scroll-line" aria-hidden="true"></span>
+            {d.cta.secondary}
+          </a>
+        </div>
+      </div>
+
+      <div class="hero__flood" aria-hidden="true"></div>
     </div>
   </div>
 </section>
 
+<script>
+  import { onScroll } from '~/scripts/smooth';
+
+  // once the map has overheated to red, the hero counts as a red section (header theme follows)
+  const hero = document.querySelector<HTMLElement>('[data-hero]');
+  const pin = hero?.querySelector<HTMLElement>('.hero__pin');
+  if (hero && pin) {
+    let red = false;
+    onScroll(() => {
+      const r = pin.getBoundingClientRect();
+      const total = r.height - innerHeight;
+      const nowRed = total > 0 && -r.top / total > 0.8;
+      if (nowRed !== red) {
+        red = nowRed;
+        hero.dataset.sectionTheme = red ? 'red' : 'ink';
+      }
+    });
+  }
+</script>
+
 <style>
   .hero {
     position: relative;
-    min-height: max(100svh, 36rem);
-    padding-top: var(--header-h);
+  }
+  .hero__pin {
+    --p: 0;
+    /* smoothstep of the scroll progress, for eased scroll-linked motion */
+    --e: calc(var(--p) * var(--p) * (3 - 2 * var(--p)));
+    height: calc(100lvh + 70svh);
+  }
+  /* 100lvh keeps the pinned frame from jumping when the mobile browser bar collapses;
+     content is laid out inside the always-visible 100svh part */
+  .hero__sticky {
+    position: sticky;
+    top: 0;
+    height: 100lvh;
     overflow: clip;
     isolation: isolate;
-    /* without WebGL the map is suggested by two soft heat spots under the headline */
+  }
+
+  /* ── the attention map ─────────────────────────────────── */
+  /* without WebGL the map is suggested by soft heat spots under the headline */
+  .hero__sticky {
     background:
-      radial-gradient(38rem 16rem at 22% 46%, rgb(255 120 110 / 0.16), transparent 70%),
-      radial-gradient(30rem 14rem at 62% 58%, rgb(255 60 90 / 0.1), transparent 70%);
+      radial-gradient(40rem 18rem at 24% 62%, rgb(255 26 80 / 0.22), transparent 70%),
+      radial-gradient(30rem 14rem at 70% 72%, rgb(255 26 80 / 0.14), transparent 70%),
+      var(--ink);
   }
   .hero__heat {
     position: absolute;
@@ -80,27 +132,22 @@ const proof = h.proof.slice(0, 3);
     opacity: 0;
     transition: opacity 1.2s var(--ease-out);
   }
-  .hero:global(.has-map) .hero__heat {
+  .hero__sticky:global(.has-map) .hero__heat {
     opacity: 1;
   }
 
-  .hero__inner {
-    position: relative;
-    z-index: 2;
-    min-height: calc(max(100svh, 36rem) - var(--header-h));
-    display: flex;
-    flex-direction: column;
-    padding-bottom: clamp(1.25rem, 3.5vh, 2.25rem);
-  }
-
+  /* eye-tracking HUD: recording dot, caption, session clock */
   .hero__hud {
+    grid-row: 1;
+    align-self: start;
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    margin-top: clamp(0.75rem, 2.5vh, 1.75rem);
+    margin-top: clamp(0.75rem, 2.5svh, 1.75rem);
     font-size: 0.8rem;
-    font-weight: 500;
+    font-weight: 560;
     color: var(--muted);
+    opacity: calc(1 - var(--p) * 3);
   }
   .hero__rec {
     width: 0.5rem;
@@ -108,62 +155,96 @@ const proof = h.proof.slice(0, 3);
     flex: none;
     border-radius: 50%;
     background: var(--red-ui);
-    animation: rec 1.6s ease-in-out infinite;
+    animation: hero-rec 1.6s ease-in-out infinite;
   }
-  @keyframes rec {
+  @keyframes hero-rec {
     50% {
       opacity: 0.25;
     }
   }
   .hero__clock {
     margin-left: auto;
-    padding: 0.25rem 0.6rem;
+    padding: 0.25rem 0.65rem;
     border-radius: 999px;
     box-shadow: inset 0 0 0 1px var(--line);
+    background: rgb(255 255 255 / 0.06);
     font-variant-numeric: tabular-nums;
     color: var(--fg);
   }
 
-  .hero__title {
+  /* ── content ─────────────────────────────────────────── */
+  .hero__inner {
+    position: relative;
+    z-index: 1;
+    height: 100svh;
+    min-height: 34rem;
     display: grid;
-    gap: clamp(0.9rem, 2.6vh, 1.6rem);
-    margin-top: clamp(3rem, 14svh, 10rem);
+    /* minmax(0, …): the nowrap HUD caption must not widen the column on narrow phones */
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 1fr auto auto;
+    row-gap: 0;
+    padding-top: var(--header-h);
+    padding-bottom: clamp(1.25rem, 3.5svh, 2.25rem);
+    pointer-events: none;
+  }
+  .hero__inner a {
+    pointer-events: auto;
+  }
+  .hero__title {
+    grid-row: 2;
+    align-self: end;
+    display: grid;
+    gap: clamp(1rem, 3svh, 2rem);
     font-weight: 600;
   }
   .hero__kicker {
-    font-size: clamp(0.9rem, 1.05vw, 1.05rem);
+    font-size: clamp(0.92rem, 1.1vw, 1.1rem);
     font-weight: 500;
     line-height: 1.35;
-    letter-spacing: -0.005em;
+    letter-spacing: -0.01em;
     color: var(--muted);
-    max-width: 40ch;
+    max-width: 30ch;
+    opacity: calc(1 - var(--p) * 3);
   }
   .hero__display {
-    display: block;
-    font-size: min(12.4vw, 24svh);
-    letter-spacing: -0.058em;
-    line-height: 0.88;
+    display: grid;
+    /* full width of the wrap, never taller than ~1/3 of the screen */
+    --w: calc(min(100vw, 120rem) - var(--gutter) * 2);
   }
-  .hero__display :global(.line) {
+  .hero__line {
     display: block;
     white-space: nowrap;
+    font-size: min(calc(var(--w) * var(--fit) / 100), 30svh);
+    letter-spacing: -0.062em;
+    line-height: 0.86;
+    margin-left: -0.04em;
+    opacity: clamp(0, calc(1 - var(--p) * 1.7), 1);
   }
-  .hero__display :global(em) {
-    color: inherit;
+  .hero__line--1 {
+    translate: calc(var(--e) * -42vw) 0;
+  }
+  .hero__line--2 {
+    translate: calc(var(--e) * 42vw) 0;
+  }
+  .hero__line :global(em) {
+    color: var(--red-ui);
   }
 
   .hero__foot {
-    margin-top: auto;
-    padding-top: clamp(2rem, 6vh, 4rem);
+    grid-row: 3;
+    padding-top: clamp(1.5rem, 4.5svh, 3rem);
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: end;
     gap: 1.5rem clamp(2rem, 5vw, 5rem);
+    opacity: calc(1 - var(--p) * 3.2);
+    translate: 0 calc(var(--p) * 8svh);
   }
   .hero__lead {
-    font-size: clamp(1.02rem, 1.2vw, 1.22rem);
-    line-height: 1.42;
-    max-width: 34ch;
+    font-size: clamp(1.05rem, 1.3vw, 1.32rem);
+    line-height: 1.38;
+    letter-spacing: -0.012em;
+    max-width: 36ch;
   }
   .hero__proof {
     display: grid;
@@ -172,67 +253,71 @@ const proof = h.proof.slice(0, 3);
   }
   .hero__proof li {
     display: grid;
-    gap: 0.35rem;
+    gap: 0.3rem;
     align-content: start;
   }
   .hero__proof-value {
-    font-size: clamp(1.4rem, 2vw, 2rem);
+    font-size: clamp(1.5rem, 2.2vw, 2.25rem);
     font-weight: 600;
-    letter-spacing: -0.04em;
+    letter-spacing: -0.045em;
     line-height: 1;
-    font-variant-numeric: tabular-nums;
   }
   .hero__proof-label {
     font-size: 0.8rem;
     line-height: 1.3;
     color: var(--muted);
-    max-width: 12ch;
+    max-width: 13ch;
   }
   .hero__scroll {
     display: inline-flex;
     align-items: center;
     gap: 0.8rem;
     font-weight: 560;
+    font-size: 0.95rem;
     white-space: nowrap;
   }
-  .hero__scroll-track {
+  .hero__scroll-line {
     position: relative;
-    width: 1.5rem;
-    height: 2.4rem;
-    border-radius: 999px;
-    box-shadow: inset 0 0 0 1.5px var(--fg);
+    width: 1px;
+    height: 2.6rem;
+    background: var(--line-strong);
     overflow: hidden;
   }
-  .hero__scroll-track span {
+  .hero__scroll-line::after {
+    content: '';
     position: absolute;
-    left: 50%;
-    top: 0.45rem;
-    width: 0.32rem;
-    height: 0.32rem;
-    margin-left: -0.16rem;
-    border-radius: 50%;
+    inset: 0;
     background: var(--red-ui);
-    animation: scroll-dot 1.8s var(--ease-in-out) infinite;
+    animation: hero-drip 2s var(--ease-in-out) infinite;
   }
-  @keyframes scroll-dot {
-    0% {
-      transform: translateY(0);
-      opacity: 0;
+  @keyframes hero-drip {
+    from {
+      transform: translateY(-100%);
     }
-    20% {
-      opacity: 1;
-    }
-    80% {
-      transform: translateY(1.1rem);
-      opacity: 1;
-    }
-    100% {
-      transform: translateY(1.3rem);
-      opacity: 0;
+    to {
+      transform: translateY(100%);
     }
   }
   .hero__scroll:hover {
     color: var(--red-ui);
+  }
+
+  /* the last stretch: the stretched gradient settles into flat brand red */
+  .hero__flood {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: var(--red-ui);
+    opacity: clamp(0, calc((var(--p) - 0.8) * 6), 1);
+    pointer-events: none;
+  }
+
+  /* no JS: a regular first screen */
+  :global(html:not(.js)) .hero__pin {
+    height: auto;
+  }
+  :global(html:not(.js)) .hero__sticky {
+    position: relative;
   }
 
   @media (max-width: 1100px) {
@@ -250,15 +335,16 @@ const proof = h.proof.slice(0, 3);
       white-space: nowrap;
       min-width: 0;
     }
-    .hero__title {
-      margin-top: clamp(2.5rem, 11svh, 6rem);
+    .hero__kicker {
+      max-width: 17ch;
+      font-size: 0.92rem;
     }
-    .hero__display {
-      font-size: 13.4vw;
+    .hero__line {
+      font-size: min(calc(var(--w) * var(--fit) / 100), 20svh);
     }
     .hero__foot {
       grid-template-columns: minmax(0, 1fr);
-      gap: 1.4rem;
+      gap: 1.3rem;
     }
     .hero__proof {
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -274,8 +360,18 @@ const proof = h.proof.slice(0, 3);
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .hero__scroll-track span,
-    .hero__rec {
+    .hero__pin {
+      height: auto;
+    }
+    .hero__sticky {
+      position: relative;
+      height: auto;
+    }
+    .hero__flood {
+      display: none;
+    }
+    .hero__rec,
+    .hero__scroll-line::after {
       animation: none;
     }
   }

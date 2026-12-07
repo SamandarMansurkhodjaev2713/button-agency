@@ -52,7 +52,7 @@ const jsonld = graph(
 <Base lang={lang} title={s.title} description={s.description} path={path} jsonld={jsonld} modified={modified} current="industries">
   <PageHero lang={lang} crumbs={crumbs} kicker={s.kicker} h1={s.h1} lead={s.lead} cta={d.cta.industry} ctaContext={s.navTitle} source={`industry-${slug}`} size="l" />
 
-  <section class="in-ch section" data-section-theme="ink" data-theme="ink" aria-labelledby="ch-title">
+  <section class="in-ch section" data-section-theme="coal" data-theme="coal" aria-labelledby="ch-title">
     <div class="wrap">
       <SecHead title={L.challenges} id="ch-title" size="h1" />
       <ol class="in-ch__grid" role="list" data-reveal="stagger">
@@ -69,7 +69,7 @@ const jsonld = graph(
     </div>
   </section>
 
-  <section class="section" data-section-theme="paper" aria-labelledby="ap-title">
+  <section class="section" data-section-theme="ink" aria-labelledby="ap-title">
     <div class="wrap">
       <SecHead title={L.approach} id="ap-title" size="h1" />
       <ol class="steps" role="list" data-reveal="stagger">
@@ -86,7 +86,7 @@ const jsonld = graph(
     </div>
   </section>
 
-  <section class="in-svc section" data-section-theme="paper" aria-labelledby="svc-title">
+  <section class="in-svc section" data-section-theme="ink" aria-labelledby="svc-title">
     <div class="wrap in-svc__grid">
       <div>
         <h2 class="h2 in-svc__h" id="svc-title" data-reveal="up">{L.services}</h2>
@@ -115,7 +115,7 @@ const jsonld = graph(
 
   {
     body.html && (
-      <section class="section in-body" data-section-theme="paper" aria-label={s.navTitle}>
+      <section class="section in-body" data-section-theme="ink" aria-label={s.navTitle}>
         <div class="wrap in-body__grid">
           <div class="prose" set:html={body.html} />
         </div>
@@ -125,7 +125,7 @@ const jsonld = graph(
 
   {
     (cases.length > 0 || logos.length > 0) && (
-      <section class="section" data-section-theme="paper" aria-labelledby="cs-title">
+      <section class="section" data-section-theme="ink" aria-labelledby="cs-title">
         <div class="wrap">
           {cases.length > 0 ? (
             <>
@@ -170,7 +170,7 @@ const jsonld = graph(
     align-content: start;
     padding: clamp(1.3rem, 2.4vw, 2rem);
     border-radius: var(--radius-lg);
-    background: rgb(241 238 231 / 0.05);
+    background: rgb(255 255 255 / 0.05);
     box-shadow: inset 0 0 0 1px var(--line);
   }
   .in-ch__n {

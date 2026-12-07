@@ -3,7 +3,6 @@ import type { CollectionEntry } from 'astro:content';
 import { lp, type Locale } from '~/i18n/locales';
 import { t } from '~/i18n/ui';
 import { slugOf } from '~/lib/content';
-import { pad2 } from '~/lib/text';
 import SecHead from '../SecHead.astro';
 import Btn from '../Btn.astro';
 import Icon from '../Icon.astro';
@@ -18,10 +17,11 @@ const h = d.home;
 const byslug = new Map(services.map((s) => [slugOf(s), s]));
 ---
 
-<section class="gl section" data-section-theme="red" data-theme="red" aria-labelledby="gl-title">
-  <div class="wrap">
+<section class="gl" data-section-theme="red" data-progress="cover" data-enter="card" aria-labelledby="gl-title">
+  <div class="gl__bg" aria-hidden="true"></div>
+  <div class="gl__inner wrap" data-theme="red">
     <SecHead eyebrow={h.goalsEyebrow} title={h.goalsTitle} id="gl-title" size="display">
-      <p class="lead">{h.goalsText}</p>
+      <p>{h.goalsText}</p>
     </SecHead>
 
     <div class="gl__ui" data-goals>
@@ -37,22 +37,19 @@ const byslug = new Map(services.map((s) => [slugOf(s), s]));
               tabindex={i === 0 ? 0 : -1}
               class="gl__tab"
             >
-              <span class="gl__tab-idx num">{pad2(i + 1)}</span>
-              <span class="gl__tab-text">
-                <span class="gl__tab-title">{g.title}</span>
-                <span class="gl__tab-sub">{g.text}</span>
-              </span>
               <span class="gl__tab-mark" aria-hidden="true" />
+              <span class="gl__tab-title">{g.title}</span>
+              <span class="gl__tab-sub">{g.text}</span>
             </button>
           ))
         }
       </div>
 
-      <div class="gl__panels">
+      <div class="gl__panels" data-theme="coal">
         {
           h.goals.map((g, i) => (
             <div class="gl__panel" role="tabpanel" id={`goal-panel-${g.id}`} aria-labelledby={`goal-tab-${g.id}`} hidden={i !== 0} tabindex="0">
-              <p class="label gl__rec">{h.goalsRecommended}</p>
+              <p class="gl__rec">{h.goalsRecommended}</p>
               <p class="gl__text">{g.recommendation}</p>
               <ul class="gl__svc" role="list">
                 {g.services.map((slug, k) => {
@@ -79,12 +76,30 @@ const byslug = new Map(services.map((s) => [slugOf(s), s]));
 </section>
 
 <style>
+  /* The red section grows out of the white page: a rounded card that widens to full bleed
+     as it scrolls in (--c from scrollfx), while the services list sinks behind it. */
+  .gl {
+    color: var(--white);
+  }
+  .gl__bg {
+    --o: calc(1 - var(--c));
+    position: absolute;
+    inset: 0;
+    background: var(--red-ui);
+    clip-path: inset(calc(var(--o) * 16vh) calc(var(--o) * var(--o) * 11vw) 0 round calc(var(--o) * clamp(2rem, 6vw, 6rem)));
+  }
+  .gl__inner {
+    position: relative;
+    background: none;
+    padding-block: var(--section);
+    opacity: clamp(0, calc((var(--c) - 0.4) * 2.6), 1);
+  }
+
   .gl__ui {
-    margin-top: clamp(3rem, 6vw, 5rem);
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: clamp(1.5rem, 4vw, 4rem);
-    align-items: stretch;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: clamp(2rem, 5vw, 6rem);
+    align-items: start;
   }
   .gl__tabs {
     display: grid;
@@ -93,66 +108,64 @@ const byslug = new Map(services.map((s) => [slugOf(s), s]));
   .gl__tab {
     position: relative;
     display: grid;
-    grid-template-columns: 2.6rem minmax(0, 1fr) auto;
-    gap: 1rem;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0;
+    row-gap: 0.4rem;
     align-items: center;
     text-align: left;
-    padding: 1.4rem 0;
+    padding: clamp(1.1rem, 2vw, 1.7rem) 0;
     border-bottom: 1px solid var(--line-strong);
     color: inherit;
     cursor: pointer;
-    transition: padding 0.5s var(--ease-out);
   }
-  .gl__tab-idx {
-    font-size: 0.8rem;
-    opacity: 0.7;
-  }
-  .gl__tab-text {
-    display: grid;
-    gap: 0.25rem;
+  /* the brand dot drops in next to the chosen answer */
+  .gl__tab-mark {
+    width: 0.62em;
+    height: 0.62em;
+    border-radius: 50%;
+    background: var(--white);
+    font-size: clamp(2rem, 4.2vw, 4.6rem);
+    margin-right: 0;
+    scale: 0;
+    width: 0;
+    transition:
+      scale 0.6s var(--ease-press),
+      width 0.6s var(--ease-out),
+      margin 0.6s var(--ease-out);
   }
   .gl__tab-title {
-    font-size: clamp(1.4rem, 2.6vw, 2.3rem);
-    font-weight: 560;
-    letter-spacing: -0.035em;
-    line-height: 1.05;
+    font-size: clamp(2rem, 4.2vw, 4.6rem);
+    font-weight: 600;
+    letter-spacing: -0.055em;
+    line-height: 0.95;
+    opacity: 0.45;
+    transition: opacity 0.4s;
   }
   .gl__tab-sub {
-    font-size: 0.92rem;
-    opacity: 0.78;
+    grid-column: 2;
+    font-size: 0.95rem;
+    max-width: 40ch;
+    opacity: 0.85;
   }
-  .gl__tab-mark {
-    width: 1.4rem;
-    height: 1.4rem;
-    border-radius: 50%;
-    box-shadow: inset 0 0 0 1.5px currentColor;
-    transition:
-      background-color 0.35s,
-      transform 0.5s var(--ease-out);
-  }
-  .gl__tab[aria-selected='true'] {
-    padding-left: 0.8rem;
+  .gl__tab:not([aria-selected='true']) .gl__tab-sub {
+    display: none;
   }
   .gl__tab[aria-selected='true'] .gl__tab-mark {
-    background: currentColor;
-    transform: scale(1.15);
+    scale: 1;
+    width: 0.62em;
+    margin-right: 0.28em;
   }
-  .gl__tab:not([aria-selected='true']) .gl__tab-title {
-    opacity: 0.72;
-  }
+  .gl__tab[aria-selected='true'] .gl__tab-title,
   .gl__tab:hover .gl__tab-title {
     opacity: 1;
   }
+
   .gl__panels {
     position: relative;
     border-radius: var(--radius-lg);
-    background: var(--ink);
-    color: var(--paper);
-    padding: clamp(1.6rem, 3.5vw, 3rem);
-    box-shadow:
-      0 30px 80px -30px rgb(0 0 0 / 0.5),
-      inset 0 1px 0 rgb(255 255 255 / 0.06);
-    min-height: 24rem;
+    padding: clamp(1.6rem, 3.5vw, 3.2rem);
+    box-shadow: 0 40px 90px -40px rgb(60 0 14 / 0.6);
+    min-height: 26rem;
     display: grid;
   }
   .gl__panel {
@@ -167,25 +180,29 @@ const byslug = new Map(services.map((s) => [slugOf(s), s]));
     outline-offset: 1rem;
   }
   .gl__rec {
-    color: var(--red);
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--accent-text);
   }
   .gl__text {
-    font-size: clamp(1.3rem, 2.2vw, 1.9rem);
-    line-height: 1.2;
-    letter-spacing: -0.025em;
-    max-width: 26ch;
+    font-size: clamp(1.4rem, 2.3vw, 2.2rem);
+    font-weight: 560;
+    line-height: 1.12;
+    letter-spacing: -0.035em;
+    max-width: 24ch;
   }
   .gl__svc {
     display: grid;
-    border-top: 1px solid rgb(241 238 231 / 0.16);
+    border-top: 1px solid var(--line);
   }
   .gl__svc a {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding-block: 0.95rem;
-    border-bottom: 1px solid rgb(241 238 231 / 0.16);
-    font-weight: 500;
+    padding-block: 1rem;
+    border-bottom: 1px solid var(--line);
+    font-weight: 560;
+    font-size: 1.05rem;
     transition:
       color 0.3s,
       padding 0.4s var(--ease-out);
@@ -195,8 +212,8 @@ const byslug = new Map(services.map((s) => [slugOf(s), s]));
     transition: transform 0.4s var(--ease-out);
   }
   .gl__svc a:hover {
-    color: var(--red);
-    padding-left: 0.4rem;
+    color: var(--accent-text);
+    padding-left: 0.5rem;
   }
   .gl__svc a:hover :global(svg) {
     transform: rotate(45deg);
@@ -205,23 +222,27 @@ const byslug = new Map(services.map((s) => [slugOf(s), s]));
     justify-self: start;
     margin-top: auto;
   }
+  /* switching answers: the recommendation wipes in line by line */
   :global(html.js) .gl__panel.is-swap > * {
-    animation: glIn 0.7s var(--ease-out) both;
+    animation: gl-in 0.8s var(--ease-out) both;
   }
   :global(html.js) .gl__panel.is-swap > *:nth-child(2) {
-    animation-delay: 0.05s;
+    animation-delay: 0.06s;
   }
   :global(html.js) .gl__panel.is-swap > *:nth-child(3) {
-    animation-delay: 0.1s;
+    animation-delay: 0.12s;
   }
   :global(html.js) .gl__panel.is-swap > *:nth-child(4) {
-    animation-delay: 0.15s;
+    animation-delay: 0.18s;
   }
-  @keyframes glIn {
+  @keyframes gl-in {
     from {
       opacity: 0;
-      transform: translateY(14px);
-      filter: blur(4px);
+      transform: translateY(1.2rem);
+      clip-path: inset(0 0 100% 0);
+    }
+    to {
+      clip-path: inset(0 0 -20% 0);
     }
   }
   /* without JS every recommendation is visible as a list */
@@ -231,12 +252,23 @@ const byslug = new Map(services.map((s) => [slugOf(s), s]));
   :global(html:not(.js)) .gl__panels {
     gap: 3rem;
   }
-  @media (max-width: 860px) {
+  :global(html:not(.js)) .gl__inner {
+    opacity: 1;
+  }
+  @media (max-width: 960px) {
     .gl__ui {
       grid-template-columns: minmax(0, 1fr);
     }
     .gl__panels {
       min-height: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .gl__bg {
+      clip-path: none;
+    }
+    .gl__inner {
+      opacity: 1;
     }
   }
 </style>

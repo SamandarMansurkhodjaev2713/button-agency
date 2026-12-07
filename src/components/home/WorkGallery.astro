@@ -2,7 +2,7 @@
 import type { CollectionEntry } from 'astro:content';
 import { lp, type Locale } from '~/i18n/locales';
 import { t } from '~/i18n/ui';
-import { splitLines } from '~/lib/text';
+import { pad2, splitLines } from '~/lib/text';
 import CaseCard from '../case/CaseCard.astro';
 import Btn from '../Btn.astro';
 
@@ -15,8 +15,8 @@ const d = t(lang);
 const h = d.home;
 ---
 
-<section class="wg" id="works" data-section-theme="ink" data-theme="ink" aria-labelledby="wg-title">
-  <div class="wg__pin" data-progress="pin" style={`--n:${cases.length}`} data-hscroll>
+<section class="wg" id="works" data-section-theme="coal" data-theme="coal" data-progress="cover" data-enter="columns" style={`--n:${cases.length}`} aria-labelledby="wg-title">
+  <div class="wg__pin" data-progress="pin" data-hscroll>
     <div class="wg__sticky">
       <div class="wg__track">
         <header class="wg__intro">
@@ -26,26 +26,78 @@ const h = d.home;
           <div data-reveal="up" style="--d:.1s">
             <Btn href={lp(lang, '/work/')} variant="ghost">{d.cta.all}</Btn>
           </div>
-          <p class="wg__note label muted">{h.workNote}</p>
         </header>
         {
           cases.map((c, i) => (
-            <div class="wg__item">
+            <div class="wg__item" style={`--i:${i}`} data-wg-item>
               <CaseCard entry={c} lang={lang} index={i} />
             </div>
           ))
         }
       </div>
-      <div class="wg__bar" aria-hidden="true"><span></span></div>
+      <div class="wg__hud" aria-hidden="true">
+        <span class="wg__count num">
+          <span class="wg__roll" data-wg-roll>
+            {cases.map((_, i) => <span>{pad2(i + 1)}</span>)}
+          </span>
+        </span>
+        <span class="wg__total num">/ {pad2(cases.length)}</span>
+        <span class="wg__bar"><span></span></span>
+      </div>
     </div>
   </div>
+  <p class="wg__note wrap">{h.workNote}</p>
+  <slot />
 </section>
 
 <script>
-  // keep keyboard focus visible inside the pinned horizontal track
+  import { onScroll } from '~/scripts/smooth';
+
   document.querySelectorAll<HTMLElement>('[data-hscroll]').forEach((pin) => {
+    const items = [...pin.querySelectorAll<HTMLElement>('[data-wg-item]')];
+    const roll = pin.querySelector<HTMLElement>('[data-wg-roll]');
+    const wide = matchMedia('(min-width: 861px)');
+    let active = -1;
+    let visible = false;
+    new IntersectionObserver(([e]) => (visible = e.isIntersecting), { rootMargin: '10% 0px' }).observe(pin);
+
+    const update = () => {
+      if (!visible) return;
+      const vw = innerWidth;
+      if (wide.matches) {
+        // each card knows how far it is from the centre of the screen (in card widths)
+        items.forEach((it) => {
+          const r = it.getBoundingClientRect();
+          const c = Math.max(-2, Math.min(2, (r.left + r.width / 2 - vw / 2) / r.width));
+          it.style.setProperty('--d', c.toFixed(3));
+          it.style.setProperty('--ad', Math.abs(c).toFixed(3));
+        });
+        // the counter follows the progress through the track, so the last case is reached too
+        const pr = pin.getBoundingClientRect();
+        const p = Math.max(0, Math.min(1, -pr.top / Math.max(1, pr.height - innerHeight)));
+        const best = Math.round(p * (items.length - 1));
+        if (best !== active && roll) {
+          active = best;
+          roll.style.setProperty('--ci', String(best));
+        }
+      } else {
+        // phones: a stacked deck; a card sinks as the next one slides over it
+        items.forEach((it, i) => {
+          const next = items[i + 1];
+          if (!next) return it.style.setProperty('--q', '0');
+          const r = it.getBoundingClientRect();
+          const n = next.getBoundingClientRect();
+          const q = Math.max(0, Math.min(1, 1 - (n.top - r.top) / r.height));
+          it.style.setProperty('--q', q.toFixed(3));
+        });
+      }
+    };
+    onScroll(update);
+    addEventListener('resize', update, { passive: true });
+
+    // keep keyboard focus visible inside the pinned horizontal track
     pin.addEventListener('focusin', (e) => {
-      if (!matchMedia('(min-width: 861px)').matches) return;
+      if (!wide.matches) return;
       const item = (e.target as HTMLElement).closest('.wg__item, .wg__intro') as HTMLElement | null;
       const track = pin.querySelector<HTMLElement>('.wg__track');
       if (!item || !track) return;
@@ -59,12 +111,14 @@ const h = d.home;
 
 <style>
   .wg {
-    --card: clamp(19rem, 31vw, 34rem);
-    --gap: clamp(1.5rem, 3vw, 3.5rem);
-    --intro: clamp(20rem, 30vw, 32rem);
-    --overflow: calc(var(--intro) + var(--n) * (var(--card) + var(--gap)) + var(--gutter) * 2 - 100vw);
+    --card: clamp(19rem, 30vw, 33rem);
+    --gap: clamp(2rem, 4vw, 5rem);
+    --intro: clamp(21rem, 34vw, 36rem);
+    --overflow: calc(var(--intro) + var(--n) * (var(--card) + var(--gap)) + var(--gutter) * 2 - 100vw + 6vw);
+    padding-bottom: clamp(2rem, 4vw, 3rem);
   }
   .wg__pin {
+    --p: 0;
     height: calc(100vh + var(--overflow));
   }
   .wg__sticky {
@@ -80,7 +134,7 @@ const h = d.home;
     gap: var(--gap);
     align-items: center;
     padding-inline: var(--gutter);
-    transform: translate3d(calc(var(--p, 0) * -1 * var(--overflow)), 0, 0);
+    transform: translate3d(calc(var(--p) * -1 * var(--overflow)), 0, 0);
     will-change: transform;
   }
   .wg__intro {
@@ -91,48 +145,72 @@ const h = d.home;
     align-content: center;
     padding-right: 2vw;
   }
+  .wg__title {
+    font-size: clamp(2.4rem, 4.6vw, 5.4rem);
+  }
   .wg__title :global(.line) {
     display: block;
   }
   .wg__text {
     max-width: 32ch;
+    font-size: clamp(1rem, 1.15vw, 1.15rem);
   }
-  .wg__note {
-    max-width: 30ch;
-    line-height: 1.5;
-    font-size: 0.78rem;
-  }
+  /* cards lean and shrink away from the centre of the screen; the centre card is the hero */
   .wg__item {
+    --d: 0;
+    --ad: 0;
     flex: none;
     width: var(--card);
+    transform: translate3d(0, calc(var(--ad) * 3vh), 0) rotate(calc(var(--d) * 2.2deg)) scale(calc(1 - var(--ad) * 0.07));
+    transform-origin: 50% 100%;
   }
-  .wg__item:nth-child(odd) {
-    translate: 0 4vh;
+  .wg__item :global(.case-card__body) {
+    opacity: calc(1 - var(--ad) * 0.55);
   }
-  .wg__item:nth-child(even) {
-    translate: 0 -3vh;
-  }
-  .wg__bar {
+
+  .wg__hud {
     position: absolute;
     left: var(--gutter);
     right: var(--gutter);
-    bottom: 2.2rem;
+    bottom: clamp(1.4rem, 3.5vh, 2.4rem);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    font-weight: 600;
+  }
+  .wg__count {
+    height: 1em;
+    overflow: hidden;
+    font-size: clamp(1.6rem, 2.4vw, 2.4rem);
+    letter-spacing: -0.04em;
+    line-height: 1;
+  }
+  .wg__roll {
+    --ci: 0;
+    display: grid;
+    transform: translateY(calc(var(--ci) * -1em));
+    transition: transform 0.8s var(--ease-out);
+  }
+  .wg__total {
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+  .wg__bar {
+    flex: 1;
     height: 2px;
     background: var(--line);
+    margin-left: 1rem;
   }
   .wg__bar span {
     display: block;
     height: 100%;
-    width: 100%;
     background: var(--red);
     transform-origin: left;
-    transform: scaleX(var(--p, 0));
-  }
-  .wg__pin {
-    --p: 0;
-  }
-  .wg__bar span {
     transform: scaleX(var(--p));
+  }
+  .wg__note {
+    font-size: 0.78rem;
+    color: var(--muted);
   }
   html:not(.js) .wg__pin {
     height: auto;
@@ -143,7 +221,12 @@ const h = d.home;
     overflow-x: auto;
     padding-block: var(--section);
   }
+
+  /* phones: a deck of cards; each one sticks under the header and the next slides over it */
   @media (max-width: 860px) {
+    .wg {
+      padding-bottom: 2.5rem;
+    }
     .wg__pin {
       height: auto;
     }
@@ -152,23 +235,47 @@ const h = d.home;
       height: auto;
       overflow: visible;
       display: block;
-      padding-block: var(--section);
+      padding-block: clamp(4.5rem, 16vw, 7rem) 2rem;
     }
     .wg__track {
       flex-direction: column;
       align-items: stretch;
       transform: none !important;
-      gap: 3.5rem;
+      gap: 1.5rem;
     }
-    .wg__intro,
-    .wg__item {
+    .wg__intro {
       width: 100%;
+      margin-bottom: 1.5rem;
     }
-    .wg__item:nth-child(n) {
-      translate: none;
+    .wg__item {
+      --q: 0;
+      position: sticky;
+      top: calc(var(--header-h) + 0.6rem + var(--i) * 0.55rem);
+      width: 100%;
+      padding-top: 0.6rem;
+      background: var(--bg);
+      transform: scale(calc(1 - var(--q) * 0.08));
+      transform-origin: 50% 0;
+      opacity: calc(1 - var(--q) * 0.55);
     }
-    .wg__bar {
+    .wg__item :global(.case-card__body) {
+      opacity: 1;
+    }
+    .wg__item :global(.case-card__media) {
+      aspect-ratio: auto;
+      height: min(116vw, calc(100svh - var(--header-h) - 12rem));
+    }
+    .wg__item :global(.case-card__sum) {
       display: none;
+    }
+    .wg__hud {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wg__item {
+      transform: none !important;
+      opacity: 1 !important;
     }
   }
 </style>

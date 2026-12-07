@@ -5,13 +5,22 @@ import { clients } from '~/config/clients';
 interface Props {
   title: string;
   rows?: 1 | 2;
+  /** slide over the previous section as a sheet (home page) */
+  cover?: boolean;
 }
-const { title, rows = 2 } = Astro.props;
+const { title, rows = 2, cover = false } = Astro.props;
 const half = Math.ceil(clients.length / 2);
 const groups = rows === 2 ? [clients.slice(0, half), clients.slice(half)] : [clients];
 ---
 
-<section class="logos" aria-label={title} data-eager-near>
+<section
+  class="logos"
+  aria-label={title}
+  data-eager-near
+  data-progress={cover ? 'cover' : undefined}
+  data-theme={cover ? 'ink' : undefined}
+  data-section-theme={cover ? 'ink' : undefined}
+>
   <div class="logos__head wrap">
     <p class="logos__title" data-reveal="fade">{title}</p>
   </div>
@@ -84,26 +93,20 @@ const groups = rows === 2 ? [clients.slice(0, half), clients.slice(half)] : [cli
     border-right: 1px solid var(--line);
     overflow: hidden;
   }
+  /* logos arrive on white plates: inverted and screened they sit on the dark page as white marks */
   .logos__track img {
     width: 84%;
     height: auto;
-    filter: grayscale(1) contrast(1.2);
-    mix-blend-mode: multiply;
-    opacity: 0.72;
+    filter: grayscale(1) invert(1) contrast(1.2);
+    mix-blend-mode: screen;
+    opacity: 0.66;
     transition:
-      filter 0.45s,
       opacity 0.45s,
       transform 0.6s var(--ease-out);
   }
   .logos__track li:hover img {
-    filter: none;
     opacity: 1;
     transform: scale(1.06);
-  }
-  :global(html[data-page-theme='ink']) .logos__track img,
-  :global([data-theme='ink']) .logos__track img {
-    filter: grayscale(1) invert(1) contrast(1.2);
-    mix-blend-mode: screen;
   }
   @media (prefers-reduced-motion: reduce) {
     .logos__row {

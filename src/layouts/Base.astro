@@ -30,11 +30,11 @@ interface Props {
   published?: string | null;
   modified?: string | null;
   current?: string;
-  theme?: 'paper' | 'ink';
+  theme?: 'ink' | 'coal';
   pageClass?: string;
 }
 
-const { lang, path, alternates, current, theme = 'paper', pageClass = '' } = Astro.props;
+const { lang, path, alternates, current, theme = 'ink', pageClass = '' } = Astro.props;
 const d = t(lang);
 const alt = Object.fromEntries(locales.map((l) => [l, alternates?.[l] ?? lp(l, path)])) as Record<Locale, string>;
 const preload = lang === 'ru' ? [onestCyr, onestLat] : [onestLat];
@@ -68,7 +68,7 @@ const hasAnalytics = Boolean(analytics.gtmId || analytics.ga4Id || analytics.met
       })(document);
     </script>
     {preload.map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
-    <meta name="theme-color" content={theme === 'ink' ? '#0d0d0f' : '#f1eee7'} />
+    <meta name="theme-color" content={theme === 'coal' ? '#151417' : '#0b0b0d'} />
     <meta name="format-detection" content="telephone=no" />
     <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
     <link rel="icon" href={url('/favicon-32.png')} sizes="32x32" type="image/png" />
@@ -87,7 +87,6 @@ const hasAnalytics = Boolean(analytics.gtmId || analytics.ga4Id || analytics.met
     <Footer lang={lang} />
     <LeadDialog lang={lang} />
     <MobileBar lang={lang} />
-    <div class="grain" aria-hidden="true"></div>
     <script>
       import '~/scripts/main';
     </script>
@@ -108,6 +107,22 @@ const hasAnalytics = Boolean(analytics.gtmId || analytics.ga4Id || analytics.met
   main {
     display: block;
     outline: none;
+    position: relative;
+    z-index: 1;
+    background: var(--ink);
+  }
+  /* Footer reveal: the page is a sheet that lifts off the footer lying underneath.
+     Only where the footer fits on one screen (otherwise its top could never be reached). */
+  @media (min-width: 861px) and (min-height: 720px) {
+    html.js main {
+      border-radius: 0 0 clamp(1.5rem, 4.5vw, 4.5rem) clamp(1.5rem, 4.5vw, 4.5rem);
+      overflow: clip;
+    }
+    html.js body > footer {
+      position: sticky;
+      bottom: 0;
+      z-index: 0;
+    }
   }
 
 </style>

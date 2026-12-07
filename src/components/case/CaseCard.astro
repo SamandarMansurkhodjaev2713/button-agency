@@ -13,7 +13,7 @@ interface Props {
   headingLevel?: 'h2' | 'h3';
   layout?: 'tall' | 'wide';
 }
-const { entry, lang, index = 0, headingLevel = 'h3', layout = 'tall' } = Astro.props;
+const { entry, lang, headingLevel = 'h3', layout = 'tall' } = Astro.props;
 const d = t(lang);
 const slug = slugOf(entry);
 const H = headingLevel;
@@ -25,7 +25,6 @@ const c = entry.data;
     <CaseArt art={c.art} client={c.client} metric={c.metric} stats={c.stats} logo={c.logo} image={c.image} vt={`case-${slug}`} />
   </div>
   <div class="case-card__body">
-    <span class="case-card__idx num">{String(index + 1).padStart(2, '0')}</span>
     <div>
       <p class="case-card__cat label muted">{c.category}</p>
       <H class="case-card__title h3">{c.client}</H>
@@ -58,21 +57,17 @@ const c = entry.data;
   }
   .case-card__body {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.4rem 1.2rem;
     align-items: start;
-  }
-  .case-card__idx {
-    font-size: 0.8rem;
-    color: var(--muted);
-    padding-top: 0.25rem;
   }
   .case-card__cat {
     margin-bottom: 0.5rem;
   }
   .case-card__title {
-    font-size: clamp(1.5rem, 2.4vw, 2.2rem);
-    letter-spacing: -0.035em;
+    font-size: clamp(1.6rem, 2.5vw, 2.5rem);
+    letter-spacing: -0.04em;
+    line-height: 1;
   }
   .case-card__sum {
     margin-top: 0.5rem;
@@ -81,7 +76,7 @@ const c = entry.data;
     max-width: 36ch;
   }
   .case-card__metric {
-    grid-column: 2;
+    grid-column: 1;
     display: flex;
     align-items: baseline;
     gap: 0.6rem;
@@ -99,7 +94,7 @@ const c = entry.data;
     font-size: 0.85rem;
   }
   .case-card__go {
-    grid-column: 3;
+    grid-column: 2;
     grid-row: 1;
     width: 2.8rem;
     height: 2.8rem;
@@ -125,29 +120,10 @@ const c = entry.data;
   .case-card:hover .case-card__go :global(svg) {
     transform: rotate(45deg);
   }
-  /* Narrow phones: number and arrow share the top row, text gets the full width.
-     (Kept last so it wins over the base grid placement above.) */
   @media (max-width: 560px) {
     /* a 16:11 poster is too short on a phone: numbers collide with the artwork */
     .case-card--wide .case-card__media {
       aspect-ratio: 4 / 5;
-    }
-    .case-card__body {
-      grid-template-columns: minmax(0, 1fr) auto;
-    }
-    .case-card__idx {
-      grid-column: 1;
-      grid-row: 1;
-      align-self: center;
-      padding-top: 0;
-    }
-    .case-card__go {
-      grid-column: 2;
-      grid-row: 1;
-    }
-    .case-card__body > div:not(.case-card__metric),
-    .case-card__metric {
-      grid-column: 1 / -1;
     }
   }
 </style>

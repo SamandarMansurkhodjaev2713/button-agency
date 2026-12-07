@@ -54,7 +54,7 @@ const jsonld = graph(
     <Facts slot="aside" title={L.facts} items={s.facts} />
   </PageHero>
 
-  <section class="sv-inc section" data-section-theme="ink" data-theme="ink" aria-labelledby="inc-title">
+  <section class="sv-inc section" data-section-theme="coal" data-theme="coal" aria-labelledby="inc-title">
     <div class="wrap">
       <SecHead title={L.includes} id="inc-title" size="h1" />
       <ol class="sv-inc__grid" role="list" data-reveal="stagger">
@@ -71,7 +71,7 @@ const jsonld = graph(
     </div>
   </section>
 
-  <section class="sv-fit section" data-section-theme="paper" aria-label={`${L.fit} · ${L.results}`}>
+  <section class="sv-fit section" data-section-theme="ink" aria-label={`${L.fit} · ${L.results}`}>
     <div class="wrap sv-fit__grid">
       <div>
         <h2 class="h2 sv-fit__h" data-reveal="up">{L.fit}</h2>
@@ -88,7 +88,7 @@ const jsonld = graph(
     </div>
   </section>
 
-  <section class="sv-proc section" data-section-theme="paper" aria-labelledby="proc-title">
+  <section class="sv-proc section" data-section-theme="ink" aria-labelledby="proc-title">
     <div class="wrap">
       <SecHead title={L.process} id="proc-title" size="h1" />
       <ol class="steps" role="list" data-reveal="stagger">
@@ -107,7 +107,7 @@ const jsonld = graph(
 
   {
     body.html && (
-      <section class="sv-body section" data-section-theme="paper" aria-label={L.more}>
+      <section class="sv-body section" data-section-theme="ink" aria-label={L.more}>
         <div class="wrap sv-body__grid">
           <p class="label sv-body__label">{L.more}</p>
           <div class="prose" set:html={body.html} />
@@ -118,7 +118,7 @@ const jsonld = graph(
 
   {
     cases.length > 0 && (
-      <section class="section" data-section-theme="paper" aria-labelledby="cases-title">
+      <section class="section" data-section-theme="ink" aria-labelledby="cases-title">
         <div class="wrap">
           <SecHead title={L.cases} id="cases-title" size="h1" />
           <CaseGrid lang={lang} cases={cases} />
@@ -127,7 +127,7 @@ const jsonld = graph(
     )
   }
 
-  <section class="sv-coop section" data-section-theme="ink" data-theme="ink" aria-labelledby="coop-title">
+  <section class="sv-coop section" data-section-theme="coal" data-theme="coal" aria-labelledby="coop-title">
     <div class="wrap">
       <SecHead title={L.cooperation} id="coop-title" size="h1" />
       <ul class="sv-coop__grid" role="list" data-reveal="stagger">
@@ -163,7 +163,7 @@ const jsonld = graph(
 
   {
     related.length > 0 && (
-      <section class="rel" data-section-theme="paper" aria-labelledby="rel-title">
+      <section class="rel" data-section-theme="ink" aria-labelledby="rel-title">
         <div class="wrap">
           <h2 class="label rel__h" id="rel-title">
             {L.related}
