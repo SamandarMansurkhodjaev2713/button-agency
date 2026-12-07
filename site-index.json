@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "generatedAt": "2026-12-07T15:24:01.101Z",
+  "generatedAt": "2026-12-07T15:54:21.557Z",
   "site": "https://samandarmansurkhodjaev2713.github.io/button-agency/",
   "locales": [
     "ru",
@@ -103,7 +103,7 @@
       "path": "/services/",
       "kind": "hub",
       "priority": 0.9,
-      "lastmod": "2026-12-03T17:14:06+05:00",
+      "lastmod": "2026-12-07T20:54:02+05:00",
       "urls": {
         "ru": "https://samandarmansurkhodjaev2713.github.io/button-agency/ru/services/",
         "uz": "https://samandarmansurkhodjaev2713.github.io/button-agency/uz/services/",
@@ -1104,7 +1104,7 @@
       "path": "/work/",
       "kind": "hub",
       "priority": 0.8,
-      "lastmod": "2026-12-07T20:23:30+05:00",
+      "lastmod": "2026-12-07T20:54:02+05:00",
       "urls": {
         "ru": "https://samandarmansurkhodjaev2713.github.io/button-agency/ru/work/",
         "uz": "https://samandarmansurkhodjaev2713.github.io/button-agency/uz/work/",
