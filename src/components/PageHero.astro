@@ -81,21 +81,29 @@ const hasAside = Astro.slots.has('aside');
     align-content: start;
   }
   .ph__title {
-    font-size: clamp(2.4rem, 6vw, 5.8rem);
+    font-size: clamp(2.5rem, 7.3vw, 7.4rem);
     font-weight: 600;
-    letter-spacing: -0.045em;
-    line-height: 0.98;
+    letter-spacing: -0.055em;
+    line-height: 0.94;
     text-wrap: balance;
+    max-width: 17ch;
+    overflow-wrap: break-word;
+  }
+  /* next to an aside the column is narrower: long single words must still fit */
+  .ph--aside .ph__title {
+    font-size: clamp(2.5rem, 6vw, 5.8rem);
+    letter-spacing: -0.048em;
+    line-height: 0.98;
     max-width: 18ch;
   }
   .ph--l .ph__title {
-    font-size: clamp(2.2rem, 4.8vw, 4.6rem);
-    max-width: 22ch;
+    font-size: clamp(2.4rem, 5.6vw, 5.4rem);
+    max-width: 20ch;
   }
   .ph__lead {
-    font-size: clamp(1.08rem, 1.35vw, 1.3rem);
-    line-height: 1.45;
-    max-width: 52ch;
+    font-size: clamp(1.12rem, 1.5vw, 1.5rem);
+    line-height: 1.42;
+    max-width: 50ch;
   }
   .ph__cta {
     display: flex;

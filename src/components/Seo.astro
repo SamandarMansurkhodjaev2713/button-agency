@@ -1,5 +1,5 @@
 ---
-import { analytics } from '~/config/site';
+import { analytics, company } from '~/config/site';
 import { abs, lp, locales, localeMeta, url, type Locale } from '~/i18n/locales';
 
 interface Props {
@@ -39,6 +39,10 @@ const robots = noindex ? 'noindex, follow' : 'index, follow, max-image-preview:l
     locales.map((l) => <link rel="alternate" hreflang={localeMeta[l].hreflang} href={abs(alt[l], site)} />)
 }
 {!noindex && <link rel="alternate" hreflang="x-default" href={abs(xdef, site)} />}
+
+<meta name="geo.region" content="UZ-TK" />
+<meta name="geo.placename" content={company.address.city[lang]} />
+<meta name="author" content="BUTTON" />
 
 <meta property="og:site_name" content="BUTTON" />
 <meta property="og:type" content={ogType} />

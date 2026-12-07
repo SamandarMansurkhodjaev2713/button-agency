@@ -26,7 +26,7 @@ export function organization(lang: Locale, site: URL, services: { name: string; 
   const id = ids(site);
   const a = company.address;
   const node: Record<string, unknown> = {
-    '@type': 'LocalBusiness',
+    '@type': ['LocalBusiness', 'ProfessionalService'],
     '@id': id.org,
     name: company.name,
     alternateName: company.alternateNames,

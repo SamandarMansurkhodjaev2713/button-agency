@@ -3,7 +3,7 @@ import Base from '~/layouts/Base.astro';
 import Breadcrumbs from '~/components/Breadcrumbs.astro';
 import LeadForm from '~/components/LeadForm.astro';
 import Icon from '~/components/Icon.astro';
-import { localeParams, type Locale } from '~/i18n/locales';
+import { localeMeta, localeParams, type Locale } from '~/i18n/locales';
 import { t } from '~/i18n/ui';
 import { company } from '~/config/site';
 import { breadcrumbs, graph, ids, organization, webPage, website } from '~/lib/schema';
@@ -26,6 +26,15 @@ const maps = {
 const url = pageUrl(lang, '/contacts/', site);
 const crumbs = trail(lang, [{ name: d.nav.contacts, path: '/contacts/' }]);
 const h1 = splitWords(C.h1);
+// the keypad dials the agency's own number: every character of the published phone, in order
+const dial = [...company.phone];
+const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
+const lines = [
+  { k: C.phone, v: company.phone, href: `tel:${company.tel}`, track: 'phone', ext: false, num: true },
+  { k: C.telegram, v: company.telegram.handle, href: company.telegram.url, track: 'telegram', ext: true, num: false },
+  { k: C.instagram, v: company.instagram.handle, href: company.instagram.url, track: 'instagram', ext: true, num: false },
+  ...(company.email ? [{ k: 'E-mail', v: company.email, href: `mailto:${company.email}`, track: 'email', ext: false, num: false }] : []),
+];
 const jsonld = graph(
   organization(lang, site),
   website(site),
@@ -38,53 +47,121 @@ const jsonld = graph(
   <section class="ct" data-section-theme="ink" aria-labelledby="page-title">
     <div class="wrap ct__grid">
       <div class="ct__crumbs intro-fade"><Breadcrumbs items={crumbs} label={d.breadcrumbHome} /></div>
-      <div class="ct__info">
+
+      <header class="ct__head">
         <h1 class="ct__title intro" id="page-title" set:html={h1.html} />
         <p class="ct__lead intro-up" style="--d:.4s">{C.lead}</p>
+      </header>
 
-        <address class="ct__cards intro-up" style="--d:.55s">
-          <a class="ct-card" href={`tel:${company.tel}`} data-track="phone">
-            <span class="ct-card__i"><Icon name="phone" /></span>
-            <span class="ct-card__l">{C.phone}</span>
-            <span class="ct-card__v">{company.phone}</span>
-          </a>
-          <a class="ct-card" href={company.telegram.url} target="_blank" rel="noopener" data-track="telegram">
-            <span class="ct-card__i"><Icon name="telegram" /></span>
-            <span class="ct-card__l">{C.telegram}</span>
-            <span class="ct-card__v">{company.telegram.handle}</span>
-          </a>
-          <a class="ct-card" href={company.instagram.url} target="_blank" rel="noopener">
-            <span class="ct-card__i"><Icon name="instagram" /></span>
-            <span class="ct-card__l">{C.instagram}</span>
-            <span class="ct-card__v">{company.instagram.handle}</span>
-          </a>
-          {
-            company.email && (
-              <a class="ct-card" href={`mailto:${company.email}`}>
-                <span class="ct-card__l">E-mail</span>
-                <span class="ct-card__v">{company.email}</span>
-              </a>
-            )
-          }
-          <div class="ct-card ct-card--office">
-            <span class="ct-card__i"><Icon name="pin" /></span>
-            <span class="ct-card__l">{C.office}</span>
-            <span class="ct-card__v">{fullAddress}</span>
-            <span class="ct-card__maps">
-              <a class="link" href={maps.google} target="_blank" rel="noopener">{C.mapGoogle}</a>
-              <a class="link" href={maps.yandex} target="_blank" rel="noopener">{C.mapYandex}</a>
-            </span>
-          </div>
-        </address>
-        <p class="ct__remote muted">{C.remote}</p>
-      </div>
+      <address class="ct__lines intro-up" style="--d:.5s">
+        {
+          lines.map((l) => (
+            <a class="ct-line" href={l.href} target={l.ext ? '_blank' : undefined} rel={l.ext ? 'noopener' : undefined} data-track={l.track}>
+              <span class="ct-line__k">{l.k}</span>
+              <span class:list={['ct-line__v', l.num && 'num']}>{l.v}</span>
+              <span class="ct-line__go" aria-hidden="true">
+                <Icon name="arrow" />
+              </span>
+            </a>
+          ))
+        }
+        <div class="ct-line ct-line--office">
+          <span class="ct-line__k">{C.office}</span>
+          <span class="ct-line__v ct-line__v--text">{fullAddress}</span>
+          <span class="ct-line__maps">
+            <a class="link" href={maps.google} target="_blank" rel="noopener">{C.mapGoogle}</a>
+            <a class="link" href={maps.yandex} target="_blank" rel="noopener">{C.mapYandex}</a>
+          </span>
+        </div>
+      </address>
 
       <div class="ct__form intro-up" id="lead-form" data-theme="coal" style="--d:.4s">
         <LeadForm lang={lang} id="lead-contacts" source="contacts" />
       </div>
+
+      <div class="ct__desk" data-reveal="up">
+        <div class="pad" data-pad>
+          <p class="pad__screen num" aria-hidden="true">
+            {dial.map((ch) => (ch === ' ' ? <span class="pad__sp" /> : <span class="pad__ch" data-ch={ch}>{ch}</span>))}
+          </p>
+          <div class="pad__keys" aria-hidden="true" data-press>
+            {keys.map((k) => <span class="pad__key num" data-key={k}>{k}</span>)}
+          </div>
+          <a class="pad__call" href={`tel:${company.tel}`} data-track="phone" aria-label={`${d.cta.call}: ${company.phone}`}>
+            <span>{d.cta.call}</span>
+          </a>
+        </div>
+        <div class="ct__note">
+          <p class="ct__clock" data-clock={localeMeta[lang].htmlLang} hidden>
+            <span class="ct__clock-k"><i aria-hidden="true"></i>{a.city[lang]}</span>
+            <time class="ct__clock-v num" data-clock-time></time>
+          </p>
+          <p class="ct__remote">{C.remote}</p>
+        </div>
+      </div>
     </div>
   </section>
 </Base>
+
+<script>
+  import { motionAllowed } from '~/scripts/prefs';
+
+  // office time
+  const clock = document.querySelector<HTMLElement>('.ct__clock');
+  const out = clock?.querySelector<HTMLElement>('[data-clock-time]');
+  const tick = () => {
+    if (!clock || !out) return;
+    try {
+      out.textContent = new Intl.DateTimeFormat(clock.dataset.clock, { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Tashkent' }).format(new Date());
+      clock.hidden = false;
+    } catch {}
+  };
+  tick();
+  setInterval(tick, 20000);
+
+  // the keypad dials the number by itself when it comes into view, and again on demand
+  const pad = document.querySelector<HTMLElement>('[data-pad]');
+  if (pad) {
+    const chars = [...pad.querySelectorAll<HTMLElement>('.pad__ch')];
+    const key = (k: string) => pad.querySelector<HTMLElement>(`[data-key="${k}"]`);
+    let run = 0;
+    const dial = () => {
+      if (!motionAllowed()) return;
+      const id = ++run;
+      pad.classList.add('is-dialing');
+      pad.classList.remove('is-ready');
+      chars.forEach((c) => c.classList.remove('is-lit'));
+      let i = 0;
+      const step = () => {
+        if (id !== run) return;
+        const c = chars[i++];
+        if (!c) {
+          pad.classList.add('is-ready');
+          return;
+        }
+        c.classList.add('is-lit');
+        const k = key(c.dataset.ch ?? '');
+        if (k) {
+          k.classList.add('is-hit');
+          setTimeout(() => k.classList.remove('is-hit'), 150);
+        }
+        setTimeout(step, k ? 190 : 60);
+      };
+      setTimeout(step, 350);
+    };
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        io.disconnect();
+        dial();
+      },
+      { threshold: 0.55 },
+    );
+    io.observe(pad);
+    // any key replays it: pressing a button is the whole point of the brand
+    pad.querySelector('.pad__keys')?.addEventListener('click', dial);
+  }
+</script>
 
 <style>
   .ct {
@@ -93,90 +170,143 @@ const jsonld = graph(
   }
   .ct__grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr);
-    gap: clamp(2rem, 5vw, 5rem);
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    grid-template-areas:
+      'crumbs crumbs'
+      'head form'
+      'lines form'
+      'desk form';
+    column-gap: clamp(2rem, 5vw, 5.5rem);
     align-items: start;
   }
   .ct__crumbs {
-    grid-column: 1 / -1;
+    grid-area: crumbs;
+    margin-bottom: clamp(1.2rem, 3vh, 2rem);
   }
-  .ct__info {
+  .ct__head {
+    grid-area: head;
     display: grid;
     gap: clamp(1.2rem, 2.6vh, 1.8rem);
   }
   .ct__title {
-    font-size: clamp(3rem, 8vw, 7.5rem);
+    font-size: clamp(3.4rem, 9.2vw, 9.5rem);
     font-weight: 600;
-    letter-spacing: -0.055em;
-    line-height: 0.92;
+    letter-spacing: -0.06em;
+    line-height: 0.9;
   }
   .ct__lead {
     font-size: clamp(1.08rem, 1.35vw, 1.3rem);
     line-height: 1.45;
     max-width: 44ch;
   }
-  .ct__cards {
+
+  /* ── channels: a list set in display type, each row is the whole tap target ── */
+  .ct__lines {
+    grid-area: lines;
     font-style: normal;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.8rem;
-    margin-top: 0.6rem;
+    margin-top: clamp(2rem, 5vh, 3.4rem);
+    border-bottom: 1px solid var(--line-strong);
   }
-  .ct-card {
+  .ct-line {
+    position: relative;
     display: grid;
-    gap: 0.3rem;
-    align-content: start;
-    padding: 1.2rem 1.3rem;
-    border-radius: var(--radius);
+    grid-template-columns: 7.2rem minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 0.2rem 1rem;
+    padding: clamp(1rem, 2.2vh, 1.45rem) 0;
+    border-top: 1px solid var(--line-strong);
+    isolation: isolate;
+  }
+  a.ct-line {
+    transition:
+      padding 0.55s var(--ease-out),
+      color 0.3s;
+  }
+  a.ct-line::before {
+    content: '';
+    position: absolute;
+    inset: -1px 0;
+    z-index: -1;
+    background: var(--red-ui);
+    transform: scaleY(0);
+    transform-origin: 50% 100%;
+    transition: transform 0.5s var(--ease-out);
+  }
+  .ct-line__k {
+    font-size: 0.86rem;
+    color: var(--muted);
+    transition: color 0.3s;
+  }
+  .ct-line__v {
+    font-size: clamp(1.5rem, 2.75vw, 2.7rem);
+    font-weight: 600;
+    letter-spacing: -0.045em;
+    line-height: 1.05;
+    overflow-wrap: anywhere;
+  }
+  .ct-line__v--text {
+    font-size: clamp(1.1rem, 1.5vw, 1.4rem);
+    font-weight: 560;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+    grid-column: 2 / -1;
+    max-width: 30ch;
+  }
+  .ct-line__go {
+    align-self: center;
+    display: grid;
+    place-items: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 50%;
     box-shadow: inset 0 0 0 1px var(--line-strong);
     transition:
       background-color 0.3s,
       color 0.3s,
-      box-shadow 0.3s;
+      box-shadow 0.3s,
+      rotate 0.55s var(--ease-out);
   }
-  a.ct-card:hover {
-    background: var(--paper);
-    color: var(--ink);
-    box-shadow: none;
+  .ct-line__go :global(svg) {
+    width: 0.85rem;
+    height: 0.85rem;
   }
-  .ct-card__i {
-    width: 1.5rem;
-    height: 1.5rem;
-    margin-bottom: 0.5rem;
-    color: var(--red-ui);
-  }
-  .ct-card__i :global(svg) {
-    width: 100%;
-    height: 100%;
-  }
-  .ct-card__l {
-    font-size: 0.8rem;
-    color: var(--muted);
-  }
-  a.ct-card:hover .ct-card__l {
-    color: rgb(11 11 13 / 0.68);
-  }
-  .ct-card__v {
-    font-weight: 560;
-    font-size: 1.05rem;
-    letter-spacing: -0.01em;
-    overflow-wrap: anywhere;
-  }
-  .ct-card--office,
-  a.ct-card:nth-of-type(odd):last-of-type {
-    grid-column: 1 / -1;
-  }
-  .ct-card__maps {
+  .ct-line__maps {
+    grid-column: 2 / -1;
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4rem 1.4rem;
+    gap: 0.4rem 1.6rem;
     margin-top: 0.5rem;
-    font-size: 0.92rem;
+    font-size: 1rem;
   }
-  .ct__remote {
-    font-size: 0.95rem;
+  @media (hover: hover) {
+    a.ct-line:hover,
+    a.ct-line:focus-visible {
+      padding-inline: 1.1rem;
+      color: var(--white);
+    }
+    a.ct-line:hover::before,
+    a.ct-line:focus-visible::before {
+      transform: none;
+    }
+    a.ct-line:hover .ct-line__k,
+    a.ct-line:focus-visible .ct-line__k {
+      color: rgb(255 255 255 / 0.82);
+    }
+    a.ct-line:hover .ct-line__go,
+    a.ct-line:focus-visible .ct-line__go {
+      background: var(--white);
+      color: var(--red-ui);
+      box-shadow: none;
+      rotate: 45deg;
+    }
   }
+  a.ct-line:active::before {
+    transform: none;
+  }
+
+  /* ── form ── */
   .ct__form {
+    grid-area: form;
     position: sticky;
     top: 6rem;
     border-radius: var(--radius-lg);
@@ -186,17 +316,230 @@ const jsonld = graph(
     padding: clamp(1.4rem, 3vw, 2.6rem);
     scroll-margin-top: 6rem;
   }
+
+  /* ── desk: the keypad and the office clock ── */
+  .ct__desk {
+    grid-area: desk;
+    display: grid;
+    grid-template-columns: minmax(0, 17.5rem) minmax(0, 1fr);
+    gap: clamp(1.6rem, 3.4vw, 3.2rem);
+    align-items: end;
+    margin-top: clamp(2.4rem, 6vh, 4rem);
+  }
+  .pad {
+    --k: #232126;
+    display: grid;
+    gap: 0.9rem;
+    padding: 1.1rem;
+    border-radius: 1.7rem;
+    background: linear-gradient(180deg, #1c1a1f 0%, #121114 100%);
+    box-shadow:
+      inset 0 0 0 1px #2a272d,
+      inset 0 1px 0 rgb(255 255 255 / 0.08),
+      0 2.2rem 3.4rem -2rem rgb(0 0 0 / 0.9);
+    user-select: none;
+  }
+  .pad__screen {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 3rem;
+    padding: 0 0.6rem;
+    border-radius: 0.85rem;
+    background: #08080a;
+    box-shadow: inset 0 0 0 1px #201e23;
+    font-size: 1.16rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    color: var(--red-ui);
+    text-shadow: 0 0 0.9em rgb(255 26 80 / 0.55);
+  }
+  .pad__sp {
+    width: 0.38em;
+  }
+  .pad__ch {
+    transition: opacity 0.12s;
+  }
+  .pad:global(.is-dialing) .pad__ch:not(:global(.is-lit)) {
+    opacity: 0.13;
+    text-shadow: none;
+  }
+  .pad__keys {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.55rem;
+    cursor: pointer;
+  }
+  .pad__key {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1 / 0.74;
+    border-radius: 0.8rem;
+    background: linear-gradient(180deg, #2c2a30, var(--k));
+    box-shadow:
+      0 0.24rem 0 #0b0a0c,
+      inset 0 1px 0 rgb(255 255 255 / 0.1);
+    font-size: 1.12rem;
+    font-weight: 560;
+    color: #cfcad0;
+    translate: 0 -0.12rem;
+    transition:
+      translate 0.16s var(--ease-out),
+      box-shadow 0.16s var(--ease-out),
+      background 0.16s,
+      color 0.16s;
+  }
+  .pad__key:global(.is-hit),
+  .pad__key:active {
+    translate: 0 0.08rem;
+    background: var(--red-ui);
+    color: var(--white);
+    box-shadow:
+      0 0.04rem 0 var(--red-deep),
+      0 0 1.4rem rgb(255 26 80 / 0.55);
+    transition-duration: 0.04s;
+  }
+  .pad__call {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 3.1rem;
+    border-radius: 999px;
+    background: radial-gradient(120% 160% at 30% 0%, #ff5a7f, var(--red-ui) 46%, var(--red-press));
+    color: var(--white);
+    font-weight: 600;
+    font-size: 1.02rem;
+    box-shadow: 0 0.28rem 0 var(--red-deep);
+    translate: 0 -0.14rem;
+    transition:
+      translate 0.2s var(--ease-out),
+      box-shadow 0.2s var(--ease-out);
+  }
+  .pad__call:hover {
+    translate: 0 -0.22rem;
+    box-shadow: 0 0.36rem 0 var(--red-deep);
+  }
+  .pad__call:active {
+    translate: 0 0.1rem;
+    box-shadow: 0 0.04rem 0 var(--red-deep);
+  }
+  .pad__call::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: 0 0 0 0 rgb(255 26 80 / 0.55);
+    pointer-events: none;
+  }
+  .pad:global(.is-ready) .pad__call::after {
+    animation: pad-ring 1.5s var(--ease-out) 3;
+  }
+  @keyframes pad-ring {
+    to {
+      box-shadow: 0 0 0 1.1rem rgb(255 26 80 / 0);
+    }
+  }
+
+  .ct__note {
+    display: grid;
+    gap: 1.1rem;
+    padding-bottom: 0.4rem;
+  }
+  .ct__clock {
+    display: grid;
+    gap: 0.2rem;
+  }
+  .ct__clock[hidden] {
+    display: none;
+  }
+  .ct__clock-k {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.86rem;
+    color: var(--muted);
+  }
+  .ct__clock-k i {
+    width: 0.42rem;
+    height: 0.42rem;
+    border-radius: 50%;
+    background: var(--red-ui);
+    animation: pad-blink 2s steps(2, jump-none) infinite;
+  }
+  @keyframes pad-blink {
+    50% {
+      opacity: 0.25;
+    }
+  }
+  .ct__clock-v {
+    font-size: clamp(3.4rem, 6.4vw, 6.4rem);
+    font-weight: 600;
+    letter-spacing: -0.06em;
+    line-height: 0.9;
+  }
+  .ct__remote {
+    font-size: clamp(1rem, 1.16vw, 1.14rem);
+    line-height: 1.45;
+    color: var(--muted);
+    max-width: 30ch;
+  }
+  :global(html.motion-off) .ct__clock-k i {
+    animation: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ct__clock-k i,
+    .pad__call::after {
+      animation: none !important;
+    }
+  }
+
   @media (max-width: 960px) {
     .ct__grid {
       grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'crumbs' 'head' 'lines' 'form' 'desk';
     }
     .ct__form {
       position: static;
+      margin-top: clamp(2.2rem, 7vw, 3.2rem);
     }
   }
-  @media (max-width: 520px) {
-    .ct__cards {
+  @media (max-width: 560px) {
+    .ct__title {
+      font-size: clamp(3.2rem, 17.5vw, 5rem);
+    }
+    .ct-line {
+      grid-template-columns: minmax(0, 1fr) auto;
+      padding: 1.05rem 0;
+    }
+    .ct-line__k {
+      grid-column: 1 / -1;
+    }
+    .ct-line__v {
+      font-size: clamp(1.35rem, 6.9vw, 1.9rem);
+    }
+    .ct-line__v--text,
+    .ct-line__maps {
+      grid-column: 1 / -1;
+    }
+    .ct-line__v--text {
+      font-size: 1.12rem;
+    }
+    .ct-line__go {
+      grid-row: 2;
+      grid-column: 2;
+      width: 2.4rem;
+      height: 2.4rem;
+    }
+    .ct__desk {
       grid-template-columns: minmax(0, 1fr);
+      align-items: start;
+    }
+    .pad {
+      max-width: 21rem;
+    }
+    .ct__clock-v {
+      font-size: clamp(3.6rem, 21vw, 5.4rem);
     }
   }
 </style>

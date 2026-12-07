@@ -72,7 +72,7 @@ const c = entry.data;
   .case-card__sum {
     margin-top: 0.5rem;
     color: var(--muted);
-    font-size: 0.95rem;
+    font-size: clamp(1rem, 1.16vw, 1.14rem);
     max-width: 36ch;
   }
   .case-card__metric {
@@ -91,7 +91,7 @@ const c = entry.data;
     color: var(--accent-text);
   }
   .case-card__label {
-    font-size: 0.85rem;
+    font-size: 0.9rem;
   }
   .case-card__go {
     grid-column: 2;

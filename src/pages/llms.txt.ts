@@ -5,6 +5,7 @@
 import type { APIRoute } from 'astro';
 import { abs, lp, url } from '~/i18n/locales';
 import { company } from '~/config/site';
+import { t } from '~/i18n/ui';
 import { getRoutes, type Route } from '~/lib/routes';
 
 const groups: { title: string; kinds: Route['kind'][] }[] = [
@@ -46,6 +47,14 @@ export const GET: APIRoute = async ({ site }) => {
     out.push(`## ${g.title}`, '');
     for (const r of rs) out.push(link(r, 'en'));
     out.push('');
+  }
+
+  // answer-first block: the questions clients ask before the first call, in the agency's own words
+  const faq = t('en').home.faq as { q: string; a: string }[];
+  if (faq?.length) {
+    out.push('## Questions answered by the agency', '');
+    for (const f of faq) out.push(`**${f.q}**`, f.a, '');
+    out.push(`Source: ${abs(lp('en', '/'), site!)} (same answers in Russian: ${abs(lp('ru', '/'), site!)})`, '');
   }
 
   out.push('## Russian versions (primary market)', '');

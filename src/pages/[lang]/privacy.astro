@@ -106,21 +106,23 @@ const jsonld = graph(organization(lang, site), website(site), webPage({ site, la
   <PageHero lang={lang} crumbs={crumbs} h1={P.h1} cta={false} size="l" />
   <section class="pv" data-section-theme="ink">
     <div class="wrap">
-      <div class="prose pv__body">
+      <div class="pv__body">
         {
           body[lang].map((b) => (
-            <>
-              <h2>{b.h}</h2>
-              {b.p?.map((x) => <p>{x}</p>)}
-              {b.list && (
-                <ul>
-                  {b.list.map((x) => <li>{x}</li>)}
-                </ul>
-              )}
-            </>
+            <section class="pv__row">
+              <h2 class="pv__h">{b.h}</h2>
+              <div class="prose pv__text">
+                {b.p?.map((x) => <p>{x}</p>)}
+                {b.list && (
+                  <ul>
+                    {b.list.map((x) => <li>{x}</li>)}
+                  </ul>
+                )}
+              </div>
+            </section>
           ))
         }
-        <p class="pv__back"><a href={lp(lang, '/contacts/')}>{d.nav.contacts} →</a></p>
+        <p class="pv__back"><a class="link" href={lp(lang, '/contacts/')}>{d.nav.contacts} →</a></p>
       </div>
     </div>
   </section>
@@ -130,10 +132,35 @@ const jsonld = graph(organization(lang, site), website(site), webPage({ site, la
   .pv {
     padding-bottom: var(--section);
   }
-  .pv__body {
-    max-width: 46rem;
+  /* a legal page set like a contents sheet: the question on the left, the answer on the right */
+  .pv__row {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 0.9rem clamp(2rem, 5vw, 5rem);
+    padding-block: clamp(1.6rem, 3.6vh, 2.6rem);
+    border-top: 1px solid var(--line-strong);
+  }
+  .pv__row:last-of-type {
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .pv__h {
+    font-size: clamp(1.45rem, 2.3vw, 2.3rem);
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+  .pv__text {
+    max-width: 40rem;
+    font-size: clamp(1.05rem, 1.25vw, 1.22rem);
   }
   .pv__back {
     margin-top: 2.5rem;
+    font-weight: 560;
+  }
+  @media (max-width: 760px) {
+    .pv__row {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>

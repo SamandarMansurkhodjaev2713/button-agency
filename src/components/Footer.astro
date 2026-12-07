@@ -1,5 +1,10 @@
 ---
-import { lp, type Locale } from '~/i18n/locales';
+/**
+ * The sign-off. The page lifts off it like a sheet (see Base.astro), so it is composed as one
+ * screen: the direct line in display type, the directory, and the wordmark at full width —
+ * cold until the pointer warms it, the same "attention is heat" idea the hero opens with.
+ */
+import { lp, localeMeta, type Locale } from '~/i18n/locales';
 import { t } from '~/i18n/ui';
 import { company } from '~/config/site';
 import { getIndustries, getServices, slugOf } from '~/lib/content';
@@ -14,71 +19,163 @@ const services = await getServices(lang);
 const industries = await getIndustries(lang);
 const year = new Date().getFullYear();
 const a = company.address;
+const channels = [
+  { name: 'Telegram', handle: company.telegram.handle, url: company.telegram.url, track: 'telegram' },
+  { name: 'Instagram', handle: company.instagram.handle, url: company.instagram.url, track: 'instagram' },
+];
 ---
 
-<footer class="ftr" data-theme="coal" data-section-theme="coal">
-  <div class="wrap">
+<footer class="ftr" data-theme="coal" data-section-theme="coal" data-footer>
+  <div class="wrap ftr__wrap">
     <div class="ftr__top">
-      <div class="ftr__brand">
-        <a class="ftr__logo" href={lp(lang, '/')} aria-label="BUTTON">
-          <span class="ftr__dot" aria-hidden="true"></span>
-          <span class="ftr__word" aria-hidden="true"></span>
-        </a>
-        <p class="ftr__line">{d.footer.line}</p>
-        <p class="muted ftr__brandline">{d.brandLine}</p>
-      </div>
+      <address class="ftr__contact">
+        <p class="label muted">{d.footer.contactTitle}</p>
+        <a class="ftr__phone num" href={`tel:${company.tel}`} data-track="phone">{company.phone}</a>
+        <ul class="ftr__channels" role="list">
+          {
+            channels.map((c) => (
+              <li>
+                <a class="ftr__ch" href={c.url} target="_blank" rel="noopener" data-track={c.track}>
+                  <span class="ftr__ch-k">{c.name}</span>
+                  <span class="ftr__ch-v">
+                    {c.handle}
+                    <Icon name="arrow" />
+                  </span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+        <p class="ftr__place">
+          <span>{a.street[lang]}, {a.district[lang]}, {a.city[lang]}, {a.country[lang]}</span>
+          <span class="ftr__clock" data-clock={localeMeta[lang].htmlLang} hidden>
+            <i aria-hidden="true"></i>{a.city[lang]}&nbsp;<time class="num" data-clock-time></time>
+          </span>
+        </p>
+      </address>
 
       <nav class="ftr__cols" aria-label={d.footer.sitemap}>
-        <div>
+        <div class="ftr__col">
           <p class="label muted">{d.footer.servicesTitle}</p>
           <ul role="list">
-            {services.map((s) => <li><a class="link" href={lp(lang, `/services/${slugOf(s)}/`)}>{s.data.navTitle}</a></li>)}
+            {services.map((s) => <li><a class="ftr__a" href={lp(lang, `/services/${slugOf(s)}/`)}>{s.data.navTitle}</a></li>)}
           </ul>
         </div>
-        <div>
+        <div class="ftr__col">
           <p class="label muted">{d.footer.industriesTitle}</p>
           <ul role="list">
-            {industries.map((s) => <li><a class="link" href={lp(lang, `/industries/${slugOf(s)}/`)}>{s.data.navTitle}</a></li>)}
+            {industries.map((s) => <li><a class="ftr__a" href={lp(lang, `/industries/${slugOf(s)}/`)}>{s.data.navTitle}</a></li>)}
           </ul>
         </div>
-        <div>
+        <div class="ftr__col ftr__col--map">
           <p class="label muted">{d.footer.sitemap}</p>
           <ul role="list">
-            <li><a class="link" href={lp(lang, '/work/')}>{d.nav.work}</a></li>
-            <li><a class="link" href={lp(lang, '/insights/')}>{d.nav.insights}</a></li>
-            <li><a class="link" href={lp(lang, '/about/')}>{d.nav.about}</a></li>
-            <li><a class="link" href={lp(lang, '/contacts/')}>{d.nav.contacts}</a></li>
+            <li><a class="ftr__a" href={lp(lang, '/work/')}>{d.nav.work}</a></li>
+            <li><a class="ftr__a" href={lp(lang, '/insights/')}>{d.nav.insights}</a></li>
+            <li><a class="ftr__a" href={lp(lang, '/about/')}>{d.nav.about}</a></li>
+            <li><a class="ftr__a" href={lp(lang, '/contacts/')}>{d.nav.contacts}</a></li>
           </ul>
-        </div>
-        <div>
-          <p class="label muted">{d.footer.contactTitle}</p>
-          <address>
-            <ul role="list">
-              <li><a class="link ftr__phone" href={`tel:${company.tel}`}>{company.phone}</a></li>
-              <li><a class="link" href={company.telegram.url} target="_blank" rel="noopener">Telegram <Icon name="arrow" /></a></li>
-              <li><a class="link" href={company.instagram.url} target="_blank" rel="noopener">Instagram <Icon name="arrow" /></a></li>
-              <li class="muted">{a.street[lang]}, {a.district[lang]}, {a.city[lang]}, {a.country[lang]}</li>
-            </ul>
-          </address>
         </div>
       </nav>
     </div>
 
+    <div class="ftr__sign">
+      <p>{d.footer.line}</p>
+      <p class="muted">{d.brandLine}</p>
+    </div>
+
+    <a class="ftr__mark" href={lp(lang, '/')} aria-label="BUTTON" data-heat>
+      <span class="ftr__mark-heat" aria-hidden="true"></span>
+    </a>
+
     <div class="ftr__bottom">
       <span>© {year} BUTTON. {d.footer.rights}</span>
-      <a class="link" href={lp(lang, '/privacy/')}>{d.footer.privacy}</a>
+      <a class="ftr__a" href={lp(lang, '/privacy/')}>{d.footer.privacy}</a>
       <button class="ftr__motion" type="button" data-motion-toggle aria-pressed="false">
-        {d.footer.motion}: <span data-on>{d.footer.motionOn}</span><span data-off>{d.footer.motionOff}</span>
+        <span>{d.footer.motion}</span>
+        <span class="ftr__sw" aria-hidden="true"></span>
+        <span data-on>{d.footer.motionOn}</span><span data-off>{d.footer.motionOff}</span>
       </button>
-      <a class="link ftr__top-link" href="#top" data-scroll-top>{d.footer.backTop} <Icon name="arrow" /></a>
+      <a class="ftr__up" href="#top" data-scroll-top>
+        <span>{d.footer.backTop}</span>
+        <span class="ftr__key" aria-hidden="true"><Icon name="arrow" /></span>
+      </a>
     </div>
   </div>
 </footer>
 
+<script>
+  import { finePointer, motionAllowed } from '~/scripts/prefs';
+
+  const root = document.querySelector<HTMLElement>('[data-footer]');
+  if (root) {
+    // local time of the office — started only once the footer is near
+    const clock = root.querySelector<HTMLElement>('[data-clock]');
+    const out = clock?.querySelector<HTMLElement>('[data-clock-time]');
+    let timer = 0;
+    const tick = () => {
+      if (!clock || !out) return;
+      try {
+        out.textContent = new Intl.DateTimeFormat(clock.dataset.clock, { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Tashkent' }).format(new Date());
+        clock.hidden = false;
+      } catch {}
+    };
+
+    // the wordmark warms up where the pointer is
+    const mark = root.querySelector<HTMLElement>('[data-heat]');
+    let tx = 0,
+      ty = 0,
+      x = 0,
+      y = 0,
+      raf = 0,
+      live = false;
+    const loop = () => {
+      x += (tx - x) * 0.14;
+      y += (ty - y) * 0.14;
+      mark!.style.setProperty('--hx', `${x.toFixed(1)}px`);
+      mark!.style.setProperty('--hy', `${y.toFixed(1)}px`);
+      raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.3 ? requestAnimationFrame(loop) : 0;
+    };
+    const move = (e: PointerEvent) => {
+      if (!mark || e.pointerType !== 'mouse' || !motionAllowed()) return;
+      const r = mark.getBoundingClientRect();
+      tx = e.clientX - r.left;
+      ty = e.clientY - r.top;
+      if (!live) {
+        live = true;
+        x = tx;
+        y = ty;
+        mark.classList.add('is-hot');
+      }
+      if (!raf) raf = requestAnimationFrame(loop);
+    };
+
+    new IntersectionObserver(
+      ([e]) => {
+        clearInterval(timer);
+        if (e.isIntersecting) {
+          tick();
+          timer = window.setInterval(tick, 20000);
+          if (finePointer()) root.addEventListener('pointermove', move, { passive: true });
+        } else {
+          root.removeEventListener('pointermove', move);
+        }
+        root.classList.toggle('is-near', e.isIntersecting);
+      },
+      { rootMargin: '200px 0px' },
+    ).observe(root);
+  }
+</script>
+
 <style>
+  @property --hx {
+    syntax: '<length-percentage>';
+    inherits: true;
+    initial-value: 16%;
+  }
   .ftr {
     position: relative;
-    padding-block: clamp(4rem, 8vw, 7rem) 1.6rem;
+    padding-block: clamp(3rem, 6.4vh, 4.6rem) 1.3rem;
     background: var(--ink-2);
     color: var(--paper-2);
     --muted: #9b959b;
@@ -92,80 +189,254 @@ const a = company.address;
     background: var(--ink-2);
     color: var(--paper-2);
   }
+  .ftr__wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
   .ftr__top {
     display: grid;
-    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-    gap: 3rem;
-    padding-bottom: clamp(3rem, 7vw, 6rem);
+    grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+    gap: clamp(1.6rem, 4vw, 4.5rem);
+    align-items: start;
   }
-  .ftr__logo {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.7rem;
-  }
-  .ftr__dot {
-    width: 2.1rem;
-    height: 2.1rem;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #ff5a7f, var(--red) 45%, var(--red-deep));
-  }
-  .ftr__word {
-    width: 8.5rem;
-    aspect-ratio: 600 / 278;
-    background: currentColor;
-    -webkit-mask: url('../assets/brand/wordmark.png') center / contain no-repeat;
-    mask: url('../assets/brand/wordmark.png') center / contain no-repeat;
-  }
-  .ftr__line {
-    margin-top: 2rem;
-    font-size: clamp(1.4rem, 2.2vw, 2rem);
-    letter-spacing: -0.03em;
-    line-height: 1.1;
-    font-weight: 560;
-    max-width: 14ch;
-  }
-  .ftr__brandline {
-    margin-top: 0.6rem;
-  }
-  .ftr__cols {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 2rem;
-  }
-  .ftr__cols ul {
-    margin-top: 1.1rem;
-    display: grid;
-    gap: 0.55rem;
-    font-size: 0.95rem;
-  }
-  .ftr__cols :global(.icon) {
-    width: 0.75em;
-  }
-  address {
+
+  /* ── direct line ── */
+  .ftr__contact {
     font-style: normal;
+    container-type: inline-size;
+    display: grid;
+    justify-items: start;
   }
   .ftr__phone {
-    font-weight: 560;
+    position: relative;
+    margin-top: 0.5rem;
+    font-size: min(10.9cqw, 5.6rem);
+    font-weight: 600;
+    letter-spacing: -0.055em;
+    line-height: 1;
+    white-space: nowrap;
+    background: linear-gradient(var(--red-ui), var(--red-ui)) no-repeat 0 100% / 0 0.06em;
+    padding-bottom: 0.08em;
+    transition:
+      background-size 0.6s var(--ease-out),
+      color 0.3s;
   }
+  .ftr__phone:hover,
+  .ftr__phone:focus-visible {
+    background-size: 100% 0.06em;
+    color: var(--white);
+  }
+  .ftr__channels {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem clamp(1.4rem, 3vw, 2.8rem);
+    margin-top: clamp(1.1rem, 2.4vh, 1.7rem);
+  }
+  .ftr__ch {
+    display: grid;
+    gap: 0.15rem;
+  }
+  .ftr__ch-k {
+    font-size: 0.84rem;
+    color: var(--muted);
+  }
+  .ftr__ch-v {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: clamp(1.02rem, 1.3vw, 1.22rem);
+    font-weight: 560;
+    letter-spacing: -0.015em;
+    transition: color 0.3s;
+  }
+  .ftr__ch-v :global(svg) {
+    width: 0.72em;
+    height: 0.72em;
+    color: var(--red-ui);
+    transition: translate 0.45s var(--ease-out);
+  }
+  .ftr__ch:hover .ftr__ch-v :global(svg) {
+    translate: 0.18em -0.18em;
+  }
+  .ftr__place {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.2rem;
+    margin-top: clamp(1rem, 2.2vh, 1.5rem);
+    font-size: 0.94rem;
+    color: var(--muted);
+    max-width: 46ch;
+  }
+  .ftr__clock {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.28rem 0.7rem 0.28rem 0.55rem;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px var(--line);
+    color: var(--paper-2);
+    font-size: 0.86rem;
+    white-space: nowrap;
+  }
+  .ftr__clock[hidden] {
+    display: none;
+  }
+  .ftr__clock i {
+    width: 0.42rem;
+    height: 0.42rem;
+    margin-right: 0.5rem;
+    border-radius: 50%;
+    background: var(--red-ui);
+    animation: ftr-blink 2s steps(2, jump-none) infinite;
+  }
+  @keyframes ftr-blink {
+    50% {
+      opacity: 0.25;
+    }
+  }
+
+  /* ── directory ── */
+  .ftr__cols {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.6rem clamp(1rem, 2vw, 2rem);
+  }
+  .ftr__col ul {
+    margin-top: 0.9rem;
+    display: grid;
+    gap: 0.5rem;
+    font-size: 1rem;
+  }
+  .ftr__a {
+    position: relative;
+    display: inline-block;
+    transition:
+      translate 0.45s var(--ease-out),
+      color 0.3s;
+  }
+  .ftr__a::before {
+    content: '';
+    position: absolute;
+    left: -0.85rem;
+    top: 0.62em;
+    width: 0.38rem;
+    height: 0.38rem;
+    border-radius: 50%;
+    background: var(--red-ui);
+    scale: 0;
+    transition: scale 0.4s var(--ease-out);
+  }
+  .ftr__a:hover,
+  .ftr__a:focus-visible {
+    translate: 0.85rem 0;
+    color: var(--white);
+  }
+  .ftr__a:hover::before,
+  .ftr__a:focus-visible::before {
+    scale: 1;
+  }
+
+  /* ── sign-off line ── */
+  .ftr__sign {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.3rem 2rem;
+    margin-top: clamp(1.8rem, 5vh, 3.4rem);
+    padding-bottom: 0.9rem;
+    font-size: 1rem;
+    font-weight: 560;
+    letter-spacing: -0.01em;
+  }
+  .ftr__sign .muted {
+    font-weight: 400;
+  }
+
+  /* ── wordmark: the logo's first line at full width; heat follows the pointer ── */
+  .ftr__mark {
+    --hx: 16%;
+    --hy: 58%;
+    --hr: clamp(9rem, 19vw, 21rem);
+    position: relative;
+    display: block;
+    width: min(100%, calc(36vh * 600 / 136));
+    aspect-ratio: 600 / 136;
+    background: rgb(255 255 255 / 0.07);
+    -webkit-mask: url('../assets/brand/wordmark.png') left top / 100% auto no-repeat;
+    mask: url('../assets/brand/wordmark.png') left top / 100% auto no-repeat;
+  }
+  .ftr__mark-heat {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      circle var(--hr) at var(--hx) var(--hy),
+      #fff 0,
+      #ffa3b8 9%,
+      var(--red-ui) 27%,
+      var(--red-deep) 54%,
+      rgb(184 0 41 / 0) 78%
+    );
+  }
+  /* until a pointer arrives (and on touch screens) the warm spot drifts along the word by itself */
+  .ftr:global(.is-near) .ftr__mark:not(.is-hot) {
+    animation: ftr-drift 11s var(--ease-in-out) infinite alternate;
+  }
+  @keyframes ftr-drift {
+    to {
+      --hx: 84%;
+    }
+  }
+
+  /* ── bottom bar ── */
   .ftr__bottom {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.8rem 2rem;
+    gap: 0.7rem 2rem;
     align-items: center;
-    padding-top: 1.4rem;
-    border-top: 1px solid var(--line);
-    font-size: 0.82rem;
+    margin-top: clamp(1rem, 2.4vh, 1.5rem);
+    font-size: 0.86rem;
     color: var(--muted);
   }
-  .ftr__top-link {
-    margin-left: auto;
+  .ftr__bottom .ftr__a:hover {
+    translate: none;
   }
-  .ftr__top-link :global(svg) {
-    rotate: -45deg;
+  .ftr__bottom .ftr__a::before {
+    content: none;
   }
   .ftr__motion {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
     font-size: inherit;
     color: inherit;
+  }
+  .ftr__sw {
+    position: relative;
+    width: 2.05rem;
+    height: 1.15rem;
+    border-radius: 999px;
+    background: var(--red-ui);
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.35);
+    transition: background-color 0.3s;
+  }
+  .ftr__sw::after {
+    content: '';
+    position: absolute;
+    top: 0.14rem;
+    left: 0.14rem;
+    width: 0.87rem;
+    height: 0.87rem;
+    border-radius: 50%;
+    background: var(--white);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+    translate: 0.9rem 0;
+    transition: translate 0.4s var(--ease-press, var(--ease-out));
+  }
+  :global(html.motion-off) .ftr__sw {
+    background: var(--ink-5);
+  }
+  :global(html.motion-off) .ftr__sw::after {
+    translate: 0 0;
   }
   .ftr__motion [data-off],
   :global(html.motion-off) .ftr__motion [data-on] {
@@ -174,20 +445,117 @@ const a = company.address;
   :global(html.motion-off) .ftr__motion [data-off] {
     display: inline;
   }
-  @media (max-width: 1000px) {
+  .ftr__motion:hover,
+  .ftr__up:hover {
+    color: var(--paper-2);
+  }
+  /* back to top is the brand object: a round key you press */
+  .ftr__up {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin-left: auto;
+    transition: color 0.3s;
+  }
+  .ftr__key {
+    display: grid;
+    place-items: center;
+    width: 2.7rem;
+    height: 2.7rem;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 28%, #ff5a7f, var(--red-ui) 48%, var(--red-press));
+    color: var(--white);
+    box-shadow:
+      0 0.28rem 0 var(--red-deep),
+      0 0.7rem 1.2rem -0.5rem rgb(255 26 80 / 0.7);
+    translate: 0 -0.14rem;
+    transition:
+      translate 0.25s var(--ease-out),
+      box-shadow 0.25s var(--ease-out);
+  }
+  .ftr__key :global(svg) {
+    width: 0.85rem;
+    height: 0.85rem;
+    rotate: -45deg;
+  }
+  .ftr__up:hover .ftr__key {
+    translate: 0 -0.24rem;
+    box-shadow:
+      0 0.38rem 0 var(--red-deep),
+      0 1rem 1.5rem -0.5rem rgb(255 26 80 / 0.8);
+  }
+  .ftr__up:active .ftr__key {
+    translate: 0 0.1rem;
+    box-shadow:
+      0 0.04rem 0 var(--red-deep),
+      0 0.3rem 0.6rem -0.3rem rgb(255 26 80 / 0.6);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ftr__mark,
+    .ftr__clock i {
+      animation: none !important;
+    }
+  }
+  :global(html.motion-off) .ftr__mark,
+  :global(html.motion-off) .ftr__clock i {
+    animation: none !important;
+  }
+
+  @media (max-width: 860px) {
+    .ftr {
+      padding-top: clamp(3rem, 12vw, 4.5rem);
+    }
     .ftr__top {
       grid-template-columns: minmax(0, 1fr);
+      gap: 2.6rem;
     }
+    .ftr__sign {
+      margin-top: 2.6rem;
+    }
+    .ftr__mark {
+      width: 100%;
+    }
+  }
+  @media (max-width: 560px) {
     .ftr__cols {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-  }
-  @media (max-width: 520px) {
-    .ftr__cols {
-      grid-template-columns: minmax(0, 1fr);
+    .ftr__col--map {
+      grid-column: 1 / -1;
+      padding-top: 1.3rem;
+      border-top: 1px solid var(--line);
     }
-    .ftr__top-link {
+    .ftr__col--map ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: clamp(1rem, 2vw, 2rem);
+    }
+    .ftr__col ul {
+      font-size: 1.02rem;
+      gap: 0.62rem;
+    }
+    .ftr__bottom {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.75rem 1rem;
+      justify-items: start;
+    }
+    .ftr__bottom > :nth-child(1) {
+      grid-area: 1 / 1;
+    }
+    .ftr__bottom > :nth-child(2) {
+      grid-area: 2 / 1;
+    }
+    .ftr__bottom > :nth-child(3) {
+      grid-area: 3 / 1;
+    }
+    .ftr__bottom > .ftr__up {
+      grid-area: 1 / 2 / 4 / 3;
+      align-self: end;
+      flex-direction: column;
+      gap: 0.6rem;
       margin-left: 0;
+      padding-bottom: 0.2rem;
     }
   }
 </style>
