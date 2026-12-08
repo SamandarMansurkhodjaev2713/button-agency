@@ -5,7 +5,7 @@ import type { Locale } from './locales';
  * RU is the master; UZ (Latin) and EN are adaptations, not literal translations.
  */
 const ru = {
-  brandLine: 'Маркетинг с характером.',
+  brandLine: 'Маркетинг с характером',
   skip: 'Перейти к содержимому',
   menu: 'Меню',
   close: 'Закрыть',
@@ -316,7 +316,7 @@ const ru = {
 type Dict = typeof ru;
 
 const en: Dict = {
-  brandLine: 'Marketing with character.',
+  brandLine: 'Marketing with character',
   skip: 'Skip to content',
   menu: 'Menu',
   close: 'Close',
@@ -614,7 +614,7 @@ const en: Dict = {
 };
 
 const uz: Dict = {
-  brandLine: 'O‘ziga xos marketing.',
+  brandLine: 'O‘ziga xos marketing',
   skip: 'Asosiy mazmunga o‘tish',
   menu: 'Menyu',
   close: 'Yopish',

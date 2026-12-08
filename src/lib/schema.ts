@@ -46,7 +46,7 @@ export function organization(lang: Locale, site: URL, services: { name: string; 
         : lang === 'uz'
           ? 'BUTTON — Toshkentdagi to‘liq siklli marketing agentligi: strategiya va brending, SMM, target va kontekstli reklama, video prodakshn.'
           : 'BUTTON is a full-service marketing agency in Tashkent: strategy and branding, social media, targeted and search advertising, video production.',
-    slogan: lang === 'ru' ? 'Маркетинг с характером.' : lang === 'uz' ? 'O‘ziga xos marketing.' : 'Marketing with character.',
+    slogan: lang === 'ru' ? 'Маркетинг с характером' : lang === 'uz' ? 'O‘ziga xos marketing' : 'Marketing with character',
     foundingDate: String(company.foundingYear),
     telephone: company.tel,
     priceRange: priceRange[lang],
