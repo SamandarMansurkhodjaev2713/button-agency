@@ -1,1 +1,0 @@
-import{n as e}from"./smooth.Hc5sPjxQ.js";var t=document.querySelector(`[data-hero]`),n=t?.querySelector(`.hero__pin`);if(t&&n){let r=!1;e(()=>{let e=n.getBoundingClientRect(),i=e.height-innerHeight,a=i>0&&-e.top/i>.8;a!==r&&(r=a,t.dataset.sectionTheme=r?`red`:`ink`)})}
