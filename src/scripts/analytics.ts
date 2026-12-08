@@ -1,12 +1,14 @@
 /**
- * Analytics stays dormant until IDs are set in src/config/site.ts.
+ * Analytics stays dormant until IDs are set in src/config/site.ts, and loads only on the production
+ * host (see analytics.host) — local builds and previews never send data.
  * Tags load after the page is idle (or first interaction) so they never compete with LCP/INP.
  * Conversion events:
  *   dataLayer: { event: 'generate_lead', lead_source, lead_context, lead_id }
  *   dataLayer: { event: 'contact_click', channel: 'phone' | 'telegram' | 'instagram' | 'email', page }
+ *   dataLayer: { event: 'lead_submit' } (the name the previous site used)
  *   Meta Pixel: Lead · Yandex Metrika: reachGoal('lead')
  */
-type Cfg = { gtm?: string; ga4?: string; pixel?: string; ym?: string };
+type Cfg = { gtm?: string; ga4?: string; ads?: string; pixels?: string[]; ym?: string };
 declare global {
   interface Window {
     __buttonAnalytics?: Cfg;
@@ -32,16 +34,19 @@ function inject(cfg: Cfg) {
   if (cfg.gtm) {
     window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
     load(`https://www.googletagmanager.com/gtm.js?id=${cfg.gtm}`);
-  } else if (cfg.ga4) {
+  }
+  // gtag.js for GA4 and/or Google Ads (the Ads tag also runs next to GTM: it was set up directly)
+  const gtagIds = [cfg.gtm ? '' : cfg.ga4, cfg.ads].filter(Boolean) as string[];
+  if (gtagIds.length) {
     window.gtag = function () {
       // eslint-disable-next-line prefer-rest-params
       window.dataLayer.push(arguments);
     };
     window.gtag('js', new Date());
-    window.gtag('config', cfg.ga4);
-    load(`https://www.googletagmanager.com/gtag/js?id=${cfg.ga4}`);
+    gtagIds.forEach((id) => window.gtag!('config', id));
+    load(`https://www.googletagmanager.com/gtag/js?id=${gtagIds[0]}`);
   }
-  if (cfg.pixel) {
+  if (cfg.pixels?.length) {
     const f: any = function (...args: unknown[]) {
       f.callMethod ? f.callMethod(...args) : f.queue.push(args);
     };
@@ -50,7 +55,7 @@ function inject(cfg: Cfg) {
     f.version = '2.0';
     window.fbq = f;
     load('https://connect.facebook.net/en_US/fbevents.js');
-    f('init', cfg.pixel);
+    cfg.pixels.forEach((id) => f('init', id));
     f('track', 'PageView');
   }
   if (cfg.ym) {
@@ -96,6 +101,7 @@ export function initAnalytics() {
 export function trackLead(lead: { id: string; created: boolean; source: string; context?: string }) {
   window.dataLayer = window.dataLayer || [];
   window.dataLayer.push({ event: 'generate_lead', lead_source: lead.source, lead_context: lead.context || undefined, lead_id: lead.id });
+  window.dataLayer.push({ event: 'lead_submit' });
   if (!lead.created) return;
   try {
     const k = `button-lead:${lead.id}`;

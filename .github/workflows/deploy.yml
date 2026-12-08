@@ -5,22 +5,33 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      inspect:
+        description: 'Only list the hosting folders and back them up (no upload)'
+        type: boolean
+        default: false
 
 permissions:
-  contents: write # the deploy step commits the built site to the gh-pages branch
+  contents: write # the Pages step commits to the gh-pages branch
 
 concurrency:
   group: pages
   cancel-in-progress: false
 
+# Where the site lives. Repository variable DEPLOY_TARGET=domain switches production to
+# button-marketing-agency.uz (FTP on ahost.uz); the GitHub Pages address then only redirects there.
+env:
+  DOMAIN: https://button-marketing-agency.uz
+  PAGES_URL: https://samandarmansurkhodjaev2713.github.io
+  PAGES_BASE: /button-agency
+
 jobs:
   build:
+    if: ${{ !inputs.inspect }}
     runs-on: ubuntu-latest
     env:
-      # Set repository variables SITE_URL / BASE_PATH when moving to the production domain,
-      # e.g. SITE_URL=https://example.uz BASE_PATH=/
-      SITE_URL: ${{ vars.SITE_URL || 'https://samandarmansurkhodjaev2713.github.io' }}
-      BASE_PATH: ${{ vars.BASE_PATH || '/button-agency' }}
+      SITE_URL: ${{ vars.DEPLOY_TARGET == 'domain' && 'https://button-marketing-agency.uz' || 'https://samandarmansurkhodjaev2713.github.io' }}
+      BASE_PATH: ${{ vars.DEPLOY_TARGET == 'domain' && '/' || '/button-agency' }}
       ASTRO_TELEMETRY_DISABLED: 1
     steps:
       - uses: actions/checkout@v4
@@ -41,18 +52,90 @@ jobs:
           path: dist
           include-hidden-files: true
 
-  # GitHub Pages serves the gh-pages branch ("Deploy from a branch"), so the built site is
-  # committed there. History is kept, so any deploy can be rolled back with a revert.
-  deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: build
+  # The hosting account: list what is there and keep a copy before anything is uploaded.
+  # Credentials: variables FTP_HOST, FTP_USER, FTP_DIR and the secret FTP_PASSWORD.
+  hosting:
+    # build is skipped in inspect mode, so this job only requires it not to have failed
+    if: ${{ !cancelled() && needs.build.result != 'failure' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && (inputs.inspect || vars.DEPLOY_TARGET == 'domain') }}
+    needs: [build]
     runs-on: ubuntu-latest
+    env:
+      FTP_HOST: ${{ vars.FTP_HOST }}
+      FTP_USER: ${{ vars.FTP_USER }}
+      FTP_DIR: ${{ vars.FTP_DIR }}
+      LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
     steps:
+      - name: Check the credentials are set
+        run: |
+          test -n "$FTP_HOST" -a -n "$FTP_USER" || { echo "::error::Set repository variables FTP_HOST and FTP_USER"; exit 1; }
+          test -n "$LFTP_PASSWORD" || { echo "::error::Add the repository secret FTP_PASSWORD"; exit 1; }
+      - run: sudo apt-get -qq update && sudo apt-get -qq install -y lftp >/dev/null
+      - name: List the hosting account
+        run: |
+          lftp --env-password -u "$FTP_USER" "$FTP_HOST" -e "set ftp:passive-mode true; set ftp:ssl-allow true; set ssl:verify-certificate no; set net:max-retries 2; set net:timeout 30; pwd; cls -la; cls -la */ ; bye"
+      - name: Back up the hosting account
+        run: |
+          mkdir -p backup
+          lftp --env-password -u "$FTP_USER" "$FTP_HOST" -e "set ftp:passive-mode true; set ftp:ssl-allow true; set ssl:verify-certificate no; set net:max-retries 2; set net:timeout 30; mirror --parallel=4 --no-perms ${FTP_DIR:-/} backup; bye"
+          du -sh backup; find backup -maxdepth 2 | head -100
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hosting-backup-${{ github.run_id }}
+          path: backup
+          include-hidden-files: true
+          retention-days: 90
+
+  # Production: upload the build to the hosting. Nothing on the server is deleted (the old
+  # site's /api/lead.php keeps working); the new files replace the old ones.
+  domain:
+    if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && !inputs.inspect && vars.DEPLOY_TARGET == 'domain' }}
+    needs: [build, hosting]
+    runs-on: ubuntu-latest
+    env:
+      FTP_HOST: ${{ vars.FTP_HOST }}
+      FTP_USER: ${{ vars.FTP_USER }}
+      FTP_DIR: ${{ vars.FTP_DIR }}
+      LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+    steps:
+      - run: test -n "$FTP_DIR" || { echo "::error::Set repository variable FTP_DIR (the site folder on the hosting)"; exit 1; }
       - uses: actions/download-artifact@v4
         with:
           name: site
           path: dist
-      - name: Commit the build to gh-pages
+      - run: sudo apt-get -qq update && sudo apt-get -qq install -y lftp >/dev/null
+      - name: Upload
+        run: |
+          lftp --env-password -u "$FTP_USER" "$FTP_HOST" -e "set ftp:passive-mode true; set ftp:ssl-allow true; set ssl:verify-certificate no; set net:max-retries 3; set net:timeout 30; mirror -R --parallel=4 --no-perms --exclude-glob .htaccess dist $FTP_DIR; put -O $FTP_DIR dist/.htaccess; bye"
+      - name: Smoke test (roll the server config back if the site does not answer)
+        run: |
+          ok() { test "$(curl -s -o /dev/null -w '%{http_code}' -m 30 "$1")" = "$2"; }
+          sleep 5
+          if ok "$DOMAIN/ru/" 200 && ok "$DOMAIN/en/services/" 200 && ok "$DOMAIN/sitemap.xml" 200; then echo "site is up"; exit 0; fi
+          echo "::warning::the site did not answer with the new .htaccess — uploading a minimal one"
+          printf 'DirectoryIndex index.html\nErrorDocument 404 /404.html\n' > minimal.htaccess
+          lftp --env-password -u "$FTP_USER" "$FTP_HOST" -e "set ftp:passive-mode true; set ftp:ssl-allow true; set ssl:verify-certificate no; put minimal.htaccess -o $FTP_DIR/.htaccess; bye"
+          sleep 5
+          ok "$DOMAIN/ru/" 200 || { echo "::error::$DOMAIN/ru/ still does not answer"; exit 1; }
+          echo "::error::the full .htaccess broke the site and was replaced by a minimal one"; exit 1
+
+  # GitHub Pages serves the gh-pages branch. Before the move it is the site; after the move
+  # (DEPLOY_TARGET=domain) every old address forwards to the same page on the domain.
+  pages:
+    if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && !inputs.inspect && !failure() && !cancelled() }}
+    needs: [build, domain]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: dist
+      - name: Redirect stubs (after the move)
+        if: vars.DEPLOY_TARGET == 'domain'
+        run: |
+          node scripts/pages-redirect.mjs dist stubs "$DOMAIN" "$PAGES_BASE"
+          rm -rf dist && mv stubs dist
+      - name: Commit to gh-pages
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -68,13 +151,13 @@ jobs:
           git push origin gh-pages
 
   indexnow:
-    # Opt-in: set repository variable INDEXNOW=true once the site is on its final domain.
-    if: github.event_name == 'push' && vars.INDEXNOW == 'true'
-    needs: deploy
+    # Opt-in: repository variable INDEXNOW=true
+    if: ${{ github.event_name == 'push' && vars.INDEXNOW == 'true' && !failure() && !cancelled() }}
+    needs: [pages]
     runs-on: ubuntu-latest
     env:
-      SITE_URL: ${{ vars.SITE_URL || 'https://samandarmansurkhodjaev2713.github.io' }}
-      BASE_PATH: ${{ vars.BASE_PATH || '/button-agency' }}
+      SITE_URL: ${{ vars.DEPLOY_TARGET == 'domain' && 'https://button-marketing-agency.uz' || 'https://samandarmansurkhodjaev2713.github.io' }}
+      BASE_PATH: ${{ vars.DEPLOY_TARGET == 'domain' && '/' || '/button-agency' }}
     steps:
       - uses: actions/checkout@v4
         with:

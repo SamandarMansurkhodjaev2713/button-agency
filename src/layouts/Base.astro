@@ -40,7 +40,7 @@ const alt = Object.fromEntries(locales.map((l) => [l, alternates?.[l] ?? lp(l, p
 const preload = lang === 'ru' ? [onestCyr, onestLat] : [onestLat];
 // the intro counts the agency's own three words: «Стратегия. Креатив. Действие.»
 const bootWords = d.footer.line.match(/[^.]+\./g)?.map((w) => w.trim()) ?? [d.footer.line];
-const hasAnalytics = Boolean(analytics.gtmId || analytics.ga4Id || analytics.metaPixelId || analytics.yandexMetrikaId);
+const hasAnalytics = Boolean(analytics.gtmId || analytics.ga4Id || analytics.googleAdsId || analytics.metaPixelIds.length || analytics.yandexMetrikaId);
 ---
 
 <!doctype html>
@@ -123,9 +123,9 @@ const hasAnalytics = Boolean(analytics.gtmId || analytics.ga4Id || analytics.met
       hasAnalytics && (
         <script
           is:inline
-          define:vars={{ gtm: analytics.gtmId, ga4: analytics.ga4Id, pixel: analytics.metaPixelId, ym: analytics.yandexMetrikaId }}
+          define:vars={{ gtm: analytics.gtmId, ga4: analytics.ga4Id, ads: analytics.googleAdsId, pixels: analytics.metaPixelIds, ym: analytics.yandexMetrikaId, host: analytics.host }}
         >
-          window.__buttonAnalytics = { gtm: gtm, ga4: ga4, pixel: pixel, ym: ym };
+          if (location.hostname === host || location.hostname === 'www.' + host) window.__buttonAnalytics = { gtm: gtm, ga4: ga4, ads: ads, pixels: pixels, ym: ym };
         </script>
       )
     }

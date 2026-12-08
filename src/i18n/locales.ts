@@ -39,6 +39,9 @@ export const neutralPath = (pathname: string) => {
 /** Rewrite locale-less internal links inside rendered markdown: href="/services/x/" → localised. */
 export const localiseHref = (lang: Locale, href: string) => {
   if (/^(https?:|mailto:|tel:|#)/.test(href)) return href;
-  if (href.startsWith(BASE + '/')) return href;
+  // already base-prefixed (only meaningful when the site lives in a sub-folder)
+  if (BASE && href.startsWith(BASE + '/')) return href;
+  // already localised: just add the base
+  if (locales.some((l) => href.startsWith(`/${l}/`))) return url(href);
   return lp(lang, href);
 };

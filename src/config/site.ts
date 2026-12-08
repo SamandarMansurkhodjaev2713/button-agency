@@ -58,8 +58,13 @@ export const leads = {
 export const analytics = {
   gtmId: '', // e.g. GTM-XXXXXXX (recommended: route GA4, Ads and Meta through GTM)
   ga4Id: '', // e.g. G-XXXXXXXXXX (only if GTM is not used)
-  metaPixelId: '', // the /brief/ landing uses 40554199084193609 — confirm before reusing site-wide
+  /** Google Ads tag carried over from the previous button-marketing-agency.uz site (running campaigns) */
+  googleAdsId: 'AW-18526588197',
+  /** Meta pixels carried over from the previous site — both fired PageView and Lead there */
+  metaPixelIds: ['2073562673502555', '1115701161209061'],
   yandexMetrikaId: '', // e.g. 12345678
+  /** Tags load only on this host, so local builds, previews and the GitHub Pages copy never send data */
+  host: 'button-marketing-agency.uz',
   verification: {
     google: '', // Search Console HTML-tag token (only needed for URL-prefix properties)
     bing: '', // Bing Webmaster msvalidate.01
