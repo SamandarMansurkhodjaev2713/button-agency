@@ -21,7 +21,7 @@ const words = splitWords(h.manifesto);
   <ol class="mf__triad" role="list">
     {
       h.triad.map((x, i) => (
-        <li class="mf__row" data-progress="view" style={`--dir:${i % 2 ? 1 : -1}`}>
+        <li class="mf__row" data-progress="view" style={`--dir:${i % 2 ? 1 : -1};--len:${x.word.length}`}>
           <p class="mf__word" aria-hidden="true">
             <span>{x.word}</span>
           </p>
@@ -71,8 +71,8 @@ const words = splitWords(h.manifesto);
     overflow: visible;
   }
   .mf__text :global(.w > span) {
+    /* follows the scroll directly: a transition here would restart on every word, every frame */
     opacity: clamp(0.22, calc(var(--p, 1) * (var(--n) + 8) - var(--i)), 1);
-    transition: opacity 0.15s linear;
   }
   .mf__text :global(b) {
     font-weight: inherit;
@@ -106,7 +106,8 @@ const words = splitWords(h.manifesto);
   }
   .mf__word {
     white-space: nowrap;
-    font-size: clamp(3.3rem, 17vw, 19rem);
+    /* long words (UZ "Tushunishadi") shrink so the resting word fits the screen */
+    font-size: min(clamp(3.3rem, 17vw, 19rem), calc((100vw - 2 * var(--gutter)) / (var(--len, 8) * 0.56)));
     font-weight: 600;
     letter-spacing: -0.065em;
     line-height: 0.82;

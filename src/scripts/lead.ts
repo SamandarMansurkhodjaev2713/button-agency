@@ -194,8 +194,9 @@ function setupForm(form: HTMLFormElement) {
         body: JSON.stringify({ ...fields, startedAt, website: '' }),
         signal: AbortSignal.timeout(12000),
       }).then(async (res) => ({ res, data: await res.json().catch(() => null) }));
-      // the hosting handler: same origin, straight to the agency's Telegram chat
-      const toHost =
+      // the hosting handler (same origin, straight to the agency's Telegram chat) is the fallback:
+      // it runs only when the worker could not take the lead, so the chat never gets it twice
+      const toHost = () =>
         onHost && hostEndpoint
           ? fetch(hostEndpoint, {
               method: 'POST',
@@ -215,11 +216,13 @@ function setupForm(form: HTMLFormElement) {
               signal: AbortSignal.timeout(15000),
             }).then(async (res) => res.ok && (await res.json().catch(() => null))?.ok === true)
           : Promise.resolve(false);
-      const [w, h] = await Promise.allSettled([toWorker, toHost]);
-      const res = w.status === 'fulfilled' ? w.value.res : null;
-      const data = w.status === 'fulfilled' ? w.value.data : null;
+      const w = await toWorker.then((v) => v, () => null);
+      const res = w?.res ?? null;
+      const data = w?.data ?? null;
       const workerOk = !!(res?.ok && data && data.success === true && data.saved === true && typeof data.leadId === 'string');
-      const hostOk = h.status === 'fulfilled' && h.value === true;
+      // a rejected field or a rate limit is the visitor's to fix, not a delivery failure
+      const userError = res?.status === 422 || res?.status === 429;
+      const hostOk = !workerOk && !userError ? await toHost().catch(() => false) : false;
       if (!workerOk && !hostOk) {
         if (res?.status === 429) showError(i18n.errors.rate, true);
         else if (res?.status === 422 && data?.field) {

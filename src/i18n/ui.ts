@@ -900,8 +900,8 @@ const uz: Dict = {
     rights: 'Barcha huquqlar himoyalangan.',
     backTop: 'Yuqoriga',
     motion: 'Animatsiya',
-    motionOn: 'yoq',
-    motionOff: 'o‘ch',
+    motionOn: 'yoqilgan',
+    motionOff: 'o‘chiq',
   },
   mobileBar: { cta: 'Ariza qoldirish', telegram: 'Telegram' },
   gateway: {

@@ -110,21 +110,22 @@ const rooms = [metric, ...rest].slice(0, 3);
   {
     art === 'bank' && (
       <>
-        <svg class="bk__rosette" viewBox="-50 -50 100 100" fill="none">
-          <defs>
-            {rings.map((r) => (
-              <path id={`bk-ring-${r.i}`} d={r.d} />
-            ))}
-          </defs>
+        {/* each ring is its own svg so the spin is a compositor transform, not a per-frame re-raster */}
+        <div class="bk__rosette">
           {rings.map((r) => (
-            <g class={`bk__ring bk__ring--${r.i}`}>
+            <svg class={`bk__ring bk__ring--${r.i}`} viewBox="-50 -50 100 100" fill="none" aria-hidden="true">
+              <defs>
+                <path id={`bk-ring-${r.i}`} d={r.d} />
+              </defs>
               {r.turns.map((deg) => (
                 <use href={`#bk-ring-${r.i}`} transform={`rotate(${deg.toFixed(3)})`} />
               ))}
-            </g>
+            </svg>
           ))}
-          <circle r="5.2" class="bk__eye" />
-        </svg>
+          <svg class="bk__ring bk__ring--eye" viewBox="-50 -50 100 100" aria-hidden="true">
+            <circle r="5.2" class="bk__eye" />
+          </svg>
+        </div>
         <svg class="bk__band" viewBox="0 -9 200 18" preserveAspectRatio="none" fill="none">
           <defs>
             <path id="bk-wave" d={wave} />
@@ -282,6 +283,16 @@ const rooms = [metric, ...rest].slice(0, 3);
 
 <style>
   .art {
+    /* scroll progress set on the gallery above stops here: the art never reads it, and a constant
+       value means the hundreds of nodes inside are not restyled on every scroll frame */
+    --p: 0;
+    --c: 0;
+    --d: 0;
+    --ad: 0;
+    --q: 0;
+    --ci: 0;
+    --cover: 0;
+    --sp: 0;
     --mx: 0;
     --my: 0;
     --gx: 50%;
@@ -353,20 +364,31 @@ const rooms = [metric, ...rest].slice(0, 3);
   .tg__scan {
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, transparent, rgb(255 255 255 / 0.1) 50%, transparent) 0 0 / 100% 18% no-repeat;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .tg__scan::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 18%;
+    background: linear-gradient(180deg, transparent, rgb(255 255 255 / 0.1) 50%, transparent);
     mix-blend-mode: screen;
+    translate: 0 -100%;
     animation: art-scan 5.5s linear infinite;
     animation-play-state: paused;
   }
-  .art:global(.is-live) .tg__scan {
+  .art:global(.is-live) .tg__scan::before {
     animation-play-state: running;
   }
   @keyframes art-scan {
     from {
-      background-position: 0 -25%;
+      translate: 0 -100%;
     }
     to {
-      background-position: 0 125%;
+      translate: 0 560%;
     }
   }
   .tg__cap {
@@ -420,9 +442,13 @@ const rooms = [metric, ...rest].slice(0, 3);
     transition: translate 0.7s var(--ease-out);
   }
   .bk__ring {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
     stroke-width: 0.16;
-    transform-box: view-box;
-    transform-origin: 0 0;
+    transform-origin: 50% 50%;
     animation: art-spin 140s linear infinite;
     animation-play-state: paused;
   }
@@ -441,6 +467,9 @@ const rooms = [metric, ...rest].slice(0, 3);
   .bk__ring--2 {
     stroke: rgb(247 246 247 / 0.6);
     animation-duration: 60s;
+  }
+  .bk__ring--eye {
+    animation: none;
   }
   .bk__eye {
     fill: var(--red-ui);
@@ -974,7 +1003,7 @@ const rooms = [metric, ...rest].slice(0, 3);
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .tg__scan,
+    .tg__scan::before,
     .bk__ring,
     .cr__roll,
     .cr__gate {

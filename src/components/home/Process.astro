@@ -1,7 +1,6 @@
 ---
 import type { Locale } from '~/i18n/locales';
 import { t } from '~/i18n/ui';
-import { pad2 } from '~/lib/text';
 import SecHead from '../SecHead.astro';
 import Btn from '../Btn.astro';
 
@@ -11,6 +10,7 @@ interface Props {
 const { lang } = Astro.props;
 const d = t(lang);
 const h = d.home;
+const longest = Math.max(...h.steps.map((s) => s.label.length));
 ---
 
 <section class="pr" data-section-theme="coal" data-theme="coal" data-progress="cover" data-enter="dome" data-flood aria-labelledby="pr-title">
@@ -21,9 +21,9 @@ const h = d.home;
   </div>
   <div class="pr__pin" data-progress="pin" style={`--n:${h.steps.length}`}>
     <div class="pr__sticky wrap">
-      <div class="pr__num num" aria-hidden="true">
+      <div class="pr__num" aria-hidden="true" style={`--len:${longest}`}>
         <span class="pr__roll">
-          {h.steps.map((_, i) => <span>{pad2(i + 1)}</span>)}
+          {h.steps.map((s) => <span>{s.label}</span>)}
         </span>
       </div>
       <ol class="pr__steps" role="list">
@@ -31,9 +31,6 @@ const h = d.home;
           h.steps.map((s, i) => (
             <li class:list={['pr__step', i === 0 && 'is-active']} data-step>
               <span class="pr__tab">
-                <span class="pr__tab-num num" aria-hidden="true">
-                  {pad2(i + 1)}
-                </span>
                 <span class="pr__label">{s.label}</span>
                 <span class="pr__fill" aria-hidden="true">
                   <span />
@@ -84,15 +81,12 @@ const h = d.home;
   }
   .pr__tab {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 0.6rem 0.75rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.6rem;
     align-items: baseline;
     font-weight: 560;
     color: var(--muted);
     transition: color 0.4s;
-  }
-  .pr__tab-num {
-    font-size: 0.86rem;
   }
   .pr__label {
     font-size: clamp(1rem, 1.1vw, 1.1rem);
@@ -151,18 +145,21 @@ const h = d.home;
     max-width: 34ch;
   }
 
-  /* a giant step number that rolls like an odometer */
+  /* the stage name, giant and red, rolls like an odometer as the steps change; sized so the
+     longest label of the language fits the left half */
   .pr__num {
     grid-column: 1;
     grid-row: 2;
     align-self: end;
-    height: 0.8em;
+    height: 1.25em;
     overflow: hidden;
-    font-size: min(54vh, 34vw);
+    font-size: min(30vh, calc((50vw - var(--gutter) - clamp(1rem, 2.5vw, 3rem)) / (var(--len) * 0.56)));
+    white-space: nowrap;
     font-weight: 600;
     letter-spacing: -0.07em;
-    line-height: 0.8;
+    line-height: 1.25;
     color: var(--red);
+    margin-bottom: -0.2em;
     margin-left: -0.05em;
   }
   .pr__roll {
@@ -170,19 +167,19 @@ const h = d.home;
     transition: transform 1s var(--ease-expo);
   }
   .pr__pin[data-active='1'] .pr__roll {
-    transform: translateY(-0.8em);
+    transform: translateY(-1.25em);
   }
   .pr__pin[data-active='2'] .pr__roll {
-    transform: translateY(-1.6em);
+    transform: translateY(-2.5em);
   }
   .pr__pin[data-active='3'] .pr__roll {
-    transform: translateY(-2.4em);
+    transform: translateY(-3.75em);
   }
   .pr__pin[data-active='4'] .pr__roll {
-    transform: translateY(-3.2em);
+    transform: translateY(-5em);
   }
   .pr__roll span {
-    height: 0.8em;
+    height: 1.25em;
   }
 
   html:not(.js) .pr__pin {

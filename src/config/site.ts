@@ -50,12 +50,12 @@ export const company = {
 export const leads = {
   endpoint: 'https://button-brief-leads.sam4k27.workers.dev/api/brief',
   /**
-   * On the production domain leads also go to the hosting's own handler (same origin, no CORS):
-   * the previous site's /api/lead.php, which posts them to the agency's Telegram chat.
+   * Fallback on the production domain: the hosting's own handler (same origin, no CORS), the
+   * previous site's /api/lead.php, which posts to the agency's Telegram chat. It is called only
+   * when the worker could not take the lead, so the chat never receives one twice.
    * Contract: POST JSON { form_id, name, contact, niche, goalLabel, message, lang, page, ref, website: '' }
    *   → { ok: true }
-   * The worker above only accepts the origins it lists; until the domain is added there, the
-   * hosting handler is what delivers.
+   * The worker's allowed origins (BRIEF_ORIGIN, comma-separated) include the domain and GitHub Pages.
    */
   hostEndpoint: '/api/lead.php',
 };
