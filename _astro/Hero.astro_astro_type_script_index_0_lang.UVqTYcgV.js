@@ -1,1 +1,0 @@
-import{l as e,r as t,s as n}from"./smooth.DLdrYwIR.js";var r=document.querySelector(`[data-hero]`),i=r?.querySelector(`.hero__pin`);if(r&&i){let a=!1,o=e(i);t(e=>{n();let t=o.height-innerHeight,i=t>0&&(e-o.top)/t>.8;i!==a&&(a=i,r.dataset.sectionTheme=a?`red`:`ink`)})}
