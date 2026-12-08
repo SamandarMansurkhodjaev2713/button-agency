@@ -17,6 +17,8 @@ const { lang } = Astro.props;
 const d = t(lang);
 const h = d.home;
 const proof = h.proof.slice(0, 3);
+const [capHead, ...capRest] = h.heatCaption.split(' · ');
+const capTail = capRest.join(' · ');
 
 // Each line is sized to run the full width of the screen: em-width estimated from the
 // character count (Onest 600 with tight tracking ≈ 0.5em per glyph), capped by height.
@@ -31,14 +33,17 @@ const lines = h.h1Lines.map((line) => {
 ---
 
 <section class="hero" data-hero data-section-theme="ink" data-theme="ink" aria-labelledby="hero-title">
-  <div class="hero__pin" data-progress="pin">
+  <div class="hero__pin" data-progress="pin" data-progress-phone="off">
     <div class="hero__sticky" data-attention>
       <canvas class="hero__heat" data-heat aria-hidden="true"></canvas>
 
       <div class="hero__inner wrap">
         <div class="hero__hud intro-fade" style="--d:.2s" aria-hidden="true">
           <span class="hero__rec"></span>
-          <span class="hero__hud-label">{h.heatCaption}</span>
+          <span class="hero__hud-label">
+            {capHead}
+            {capTail && <span class="hero__hud-tail"> · {capTail}</span>}
+          </span>
           <span class="hero__clock num" data-hero-clock>00:00.0</span>
         </div>
 
@@ -74,12 +79,14 @@ const lines = h.h1Lines.map((line) => {
 </section>
 
 <script>
+  import { liteFx } from '~/scripts/prefs';
   import { onScroll } from '~/scripts/smooth';
 
   // once the map has overheated to red, the hero counts as a red section (header theme follows)
+  // — only where the hero is pinned; on phones it scrolls away like any other block
   const hero = document.querySelector<HTMLElement>('[data-hero]');
   const pin = hero?.querySelector<HTMLElement>('.hero__pin');
-  if (hero && pin) {
+  if (hero && pin && !liteFx()) {
     let red = false;
     onScroll(() => {
       const r = pin.getBoundingClientRect();
@@ -328,6 +335,20 @@ const lines = h.h1Lines.map((line) => {
       grid-column: 1 / -1;
     }
   }
+  /* phones: one screen, not pinned — no scroll-driven overheating, the page simply moves on */
+  @media (max-width: 860px) {
+    .hero__pin {
+      --p: 0 !important;
+      height: auto;
+    }
+    .hero__sticky {
+      position: relative;
+      height: auto;
+    }
+    .hero__flood {
+      display: none;
+    }
+  }
   @media (max-width: 760px) {
     .hero__hud-label {
       overflow: hidden;
@@ -338,6 +359,13 @@ const lines = h.h1Lines.map((line) => {
     .hero__kicker {
       max-width: 17ch;
       font-size: 1rem;
+    }
+    /* the map above the headline is the picture here: the headline block stays compact */
+    .hero__title {
+      gap: 0.9rem;
+    }
+    .hero__foot {
+      padding-top: 1.4rem;
     }
     .hero__line {
       font-size: min(calc(var(--w) * var(--fit) / 100), 20svh);
@@ -356,6 +384,11 @@ const lines = h.h1Lines.map((line) => {
       font-size: 0.84rem;
     }
     .hero__scroll {
+      display: none;
+    }
+  }
+  @media (max-width: 480px) {
+    .hero__hud-tail {
       display: none;
     }
   }

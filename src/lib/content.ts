@@ -98,8 +98,10 @@ export function renderMarkdown(md: string, lang: Locale) {
       },
       table(this: any, token: Tokens.Table) {
         const head = token.header.map((c) => `<th scope="col">${this.parser.parseInline(c.tokens)}</th>`).join('');
+        // data-th: on phones each row is laid out as a card and every cell names its column
+        const labels = token.header.map((c) => c.text.replace(/[*_`"<>&]/g, ''));
         const rows = token.rows
-          .map((r) => `<tr>${r.map((c) => `<td>${this.parser.parseInline(c.tokens)}</td>`).join('')}</tr>`)
+          .map((r) => `<tr>${r.map((c, i) => `<td data-th="${labels[i] ?? ''}">${this.parser.parseInline(c.tokens)}</td>`).join('')}</tr>`)
           .join('');
         return `<div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
       },

@@ -704,6 +704,31 @@ const openKey = menuItems.some((m) => m.key === current) ? current : 'home';
     .hdr__end::before {
       display: none;
     }
+    /* no live blur on phones: it is repainted on every scroll frame */
+    .hdr__brand::before {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      background: var(--bg);
+    }
+    /* text scrolling up must not collide with the logo and the menu button: once the page has
+       moved, the top strip fades the content out in the colour of the section underneath */
+    .hdr::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 -1.1rem;
+      z-index: -1;
+      background-color: var(--bg);
+      -webkit-mask-image: linear-gradient(#000 52%, transparent);
+      mask-image: linear-gradient(#000 52%, transparent);
+      opacity: 0;
+      transition:
+        opacity 0.35s,
+        background-color 0.4s;
+      pointer-events: none;
+    }
+    :global(html.is-scrolled) .hdr::before {
+      opacity: 0.96;
+    }
     .hdr__chip {
       display: inline-flex;
     }

@@ -16,7 +16,7 @@ const h = d.home;
 ---
 
 <section class="wg" id="works" data-section-theme="coal" data-theme="coal" data-progress="cover" data-enter="columns" style={`--n:${cases.length}`} aria-labelledby="wg-title">
-  <div class="wg__pin" data-progress="pin" data-hscroll>
+  <div class="wg__pin" data-progress="pin" data-progress-phone="off" data-hscroll>
     <div class="wg__sticky">
       <div class="wg__track">
         <header class="wg__intro">
@@ -62,36 +62,49 @@ const h = d.home;
     new IntersectionObserver(([e]) => (visible = e.isIntersecting), { rootMargin: '10% 0px' }).observe(pin);
 
     const update = () => {
-      if (!visible) return;
+      if (!visible || !wide.matches) return;
       const vw = innerWidth;
-      if (wide.matches) {
-        // each card knows how far it is from the centre of the screen (in card widths)
-        items.forEach((it) => {
-          const r = it.getBoundingClientRect();
-          const c = Math.max(-2, Math.min(2, (r.left + r.width / 2 - vw / 2) / r.width));
-          it.style.setProperty('--d', c.toFixed(3));
-          it.style.setProperty('--ad', Math.abs(c).toFixed(3));
-        });
-        // the counter follows the progress through the track, so the last case is reached too
-        const pr = pin.getBoundingClientRect();
-        const p = Math.max(0, Math.min(1, -pr.top / Math.max(1, pr.height - innerHeight)));
-        const best = Math.round(p * (items.length - 1));
-        if (best !== active && roll) {
-          active = best;
-          roll.style.setProperty('--ci', String(best));
-        }
-      } else {
-        // phones: a stacked deck; a card sinks as the next one slides over it
-        items.forEach((it, i) => {
-          const next = items[i + 1];
-          if (!next) return it.style.setProperty('--q', '0');
-          const r = it.getBoundingClientRect();
-          const n = next.getBoundingClientRect();
-          const q = Math.max(0, Math.min(1, 1 - (n.top - r.top) / r.height));
-          it.style.setProperty('--q', q.toFixed(3));
-        });
+      // read every card first, then write (no layout between two reads)
+      const rects = items.map((it) => it.getBoundingClientRect());
+      const pr = pin.getBoundingClientRect();
+      // each card knows how far it is from the centre of the screen (in card widths)
+      items.forEach((it, i) => {
+        const r = rects[i];
+        const c = Math.max(-2, Math.min(2, (r.left + r.width / 2 - vw / 2) / r.width));
+        it.style.setProperty('--d', c.toFixed(3));
+        it.style.setProperty('--ad', Math.abs(c).toFixed(3));
+      });
+      // the counter follows the progress through the track, so the last case is reached too
+      const p = Math.max(0, Math.min(1, -pr.top / Math.max(1, pr.height - innerHeight)));
+      const best = Math.round(p * (items.length - 1));
+      if (best !== active && roll) {
+        active = best;
+        roll.style.setProperty('--ci', String(best));
       }
     };
+    // phones: the track is a native swipe carousel; only the counter and the bar follow it
+    const track = pin.querySelector<HTMLElement>('.wg__track');
+    const hud = pin.querySelector<HTMLElement>('.wg__hud');
+    let ticking = false;
+    track?.addEventListener(
+      'scroll',
+      () => {
+        if (wide.matches || ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => {
+          ticking = false;
+          const span = track.scrollWidth - track.clientWidth;
+          const p = span > 0 ? Math.min(1, Math.max(0, track.scrollLeft / span)) : 0;
+          hud?.style.setProperty('--p', p.toFixed(3));
+          const best = Math.round(p * (items.length - 1));
+          if (best !== active && roll) {
+            active = best;
+            roll.style.setProperty('--ci', String(best));
+          }
+        });
+      },
+      { passive: true },
+    );
     onScroll(update);
     addEventListener('resize', update, { passive: true });
 
@@ -99,7 +112,6 @@ const h = d.home;
     pin.addEventListener('focusin', (e) => {
       if (!wide.matches) return;
       const item = (e.target as HTMLElement).closest('.wg__item, .wg__intro') as HTMLElement | null;
-      const track = pin.querySelector<HTMLElement>('.wg__track');
       if (!item || !track) return;
       const overflow = track.scrollWidth - innerWidth;
       const ratio = Math.min(1, Math.max(0, (item.offsetLeft - innerWidth * 0.2) / overflow));
@@ -222,7 +234,8 @@ const h = d.home;
     padding-block: var(--section);
   }
 
-  /* phones: a deck of cards; each one sticks under the header and the next slides over it */
+  /* phones: a native swipe carousel — the heading stays put, the cards snap past under the thumb.
+     No scroll-linked JavaScript, no sticky stack: the browser scrolls it on its own thread. */
   @media (max-width: 860px) {
     .wg {
       padding-bottom: 2.5rem;
@@ -235,49 +248,65 @@ const h = d.home;
       height: auto;
       overflow: visible;
       display: block;
-      padding-block: clamp(4.5rem, 16vw, 7rem) 2rem;
+      padding-block: clamp(3.5rem, 13vw, 6rem) 1.4rem;
     }
     .wg__track {
-      flex-direction: column;
-      align-items: stretch;
+      display: grid;
+      grid-template-rows: auto auto;
+      grid-auto-flow: column;
+      grid-auto-columns: min(80vw, 23rem);
+      gap: 1.8rem 0.85rem;
+      align-items: start;
       transform: none !important;
-      gap: 1.5rem;
+      will-change: auto;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--gutter);
+      scrollbar-width: none;
+    }
+    .wg__track::-webkit-scrollbar {
+      display: none;
     }
     .wg__intro {
-      width: 100%;
-      margin-bottom: 1.5rem;
+      grid-row: 1;
+      grid-column: 1 / span var(--n);
+      position: sticky;
+      left: var(--gutter);
+      width: calc(100vw - var(--gutter) * 2);
+      padding-right: 0;
+      gap: 1.2rem;
     }
     .wg__item {
-      --q: 0;
-      position: sticky;
-      top: calc(var(--header-h) + 0.6rem + var(--i) * 0.55rem);
-      width: 100%;
-      padding-top: 0.6rem;
-      background: var(--bg);
-      transform: scale(calc(1 - var(--q) * 0.08));
-      transform-origin: 50% 0;
-      /* dimmed, not faded: a see-through card would show the deck under it */
-      filter: brightness(calc(1 - var(--q) * 0.55));
+      grid-row: 2;
+      width: auto;
+      transform: none;
+      scroll-snap-align: start;
     }
     .wg__item :global(.case-card__body) {
       opacity: 1;
     }
     .wg__item :global(.case-card__media) {
-      aspect-ratio: auto;
-      height: min(116vw, calc(100svh - var(--header-h) - 12rem));
+      aspect-ratio: 4 / 5;
     }
     .wg__item :global(.case-card__sum) {
       display: none;
     }
     .wg__hud {
-      display: none;
+      position: static;
+      margin: 1.4rem var(--gutter) 0;
+    }
+    .wg__count {
+      font-size: 1.5rem;
+    }
+    .wg__note {
+      margin-top: 1.6rem;
     }
   }
   @media (prefers-reduced-motion: reduce) {
     .wg__item {
       transform: none !important;
       opacity: 1 !important;
-      filter: none !important;
     }
   }
 </style>

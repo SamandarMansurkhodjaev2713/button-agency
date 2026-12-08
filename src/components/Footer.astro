@@ -377,9 +377,12 @@ const channels = [
       rgb(184 0 41 / 0) 78%
     );
   }
-  /* until a pointer arrives (and on touch screens) the warm spot drifts along the word by itself */
-  .ftr:global(.is-near) .ftr__mark:not(.is-hot) {
-    animation: ftr-drift 11s var(--ease-in-out) infinite alternate;
+  /* until a pointer arrives the warm spot drifts along the word by itself; on touch screens it
+     rests on the first letters (repainting a masked gradient every frame is not free there) */
+  @media (hover: hover) and (pointer: fine) {
+    .ftr:global(.is-near) .ftr__mark:not(.is-hot) {
+      animation: ftr-drift 11s var(--ease-in-out) infinite alternate;
+    }
   }
   @keyframes ftr-drift {
     to {

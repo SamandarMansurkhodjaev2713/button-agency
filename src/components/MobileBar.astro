@@ -21,27 +21,27 @@ const d = t(lang);
 </div>
 
 <style>
+  /* Docked, opaque, full width: nothing on the page can show through or around it. It stays out
+     of the way while a lead form is on screen or the keyboard is open (see initMobileBar). */
   .mbar {
     position: fixed;
-    left: 0.75rem;
-    right: 0.75rem;
-    bottom: calc(0.75rem + env(safe-area-inset-bottom));
+    left: 0;
+    right: 0;
+    bottom: 0;
     z-index: 55;
     display: none;
     gap: 0.5rem;
-    padding: 0.4rem;
-    border-radius: 999px;
-    background: rgb(31 29 34 / 0.9);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    padding: 0.6rem max(0.75rem, env(safe-area-inset-left)) calc(0.6rem + env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-right));
+    border-radius: 1.35rem 1.35rem 0 0;
+    background: #17161a;
     color: var(--paper);
     box-shadow:
-      0 16px 40px -12px rgb(0 0 0 / 0.7),
-      inset 0 0 0 1px rgb(255 255 255 / 0.1);
-    transform: translateY(150%);
-    transition: transform 0.6s var(--ease-out);
+      0 -1px 0 rgb(255 255 255 / 0.1),
+      0 -1.2rem 2rem -1rem rgb(0 0 0 / 0.75);
+    transform: translateY(110%);
+    transition: transform 0.5s var(--ease-out);
   }
-  :global(html.show-mbar) .mbar {
+  :global(html.show-mbar:not(.mbar-form):not(.mbar-typing)) .mbar {
     transform: none;
   }
   @media (max-width: 760px) {
@@ -55,8 +55,8 @@ const d = t(lang);
     align-items: center;
     justify-content: space-between;
     gap: 0.6rem;
-    height: 3.1rem;
-    padding: 0 1.2rem;
+    height: 2.9rem;
+    padding: 0 1.15rem;
     border-radius: 999px;
     background: var(--red-ui);
     color: var(--white);
@@ -88,8 +88,8 @@ const d = t(lang);
     transform: scale(0.98);
   }
   .mbar__icon {
-    width: 3.1rem;
-    height: 3.1rem;
+    width: 2.9rem;
+    height: 2.9rem;
     border-radius: 50%;
     display: grid;
     place-items: center;

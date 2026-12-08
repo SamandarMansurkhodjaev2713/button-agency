@@ -20,6 +20,26 @@ function initHeader() {
   let last = 0;
   const hero = document.querySelector<HTMLElement>('[data-hero]');
   const hdr = document.querySelector<HTMLElement>('[data-header]');
+  // page metrics are read when the page reflows, never inside the scroll handler
+  let max = 0,
+    threshold = 480,
+    sp = -1;
+  const measure = () => {
+    max = document.documentElement.scrollHeight - innerHeight;
+    threshold = hero ? Math.min(hero.offsetHeight, innerHeight) * 0.6 : 480;
+  };
+  measure();
+  let queued = false;
+  const refresh = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      measure();
+    });
+  };
+  new ResizeObserver(refresh).observe(document.body);
+  addEventListener('resize', refresh, { passive: true });
   onScroll((y) => {
     html.classList.toggle('is-scrolled', y > 40);
     const down = y > last + 4;
@@ -28,12 +48,15 @@ function initHeader() {
     if (y > 320 && down) html.classList.add('hdr-min');
     else if (up || y < 320) html.classList.remove('hdr-min');
     last = y;
-    const max = document.documentElement.scrollHeight - innerHeight;
-    hdr?.style.setProperty('--sp', max > 0 ? Math.min(1, Math.max(0, y / max)).toFixed(4) : '0');
-    const threshold = hero ? hero.offsetHeight * 0.6 : 480;
-    const nearEnd = y + innerHeight > document.documentElement.scrollHeight - 220;
+    const p = max > 0 ? Math.round(Math.min(1, Math.max(0, y / max)) * 200) / 200 : 0;
+    if (p !== sp) {
+      sp = p;
+      hdr?.style.setProperty('--sp', String(p));
+    }
+    const nearEnd = y > max - 220;
     html.classList.toggle('show-mbar', y > threshold && !nearEnd);
   });
+  initMobileBar();
   document.querySelectorAll<HTMLAnchorElement>('[data-scroll-top]').forEach((a) =>
     a.addEventListener('click', (e) => {
       e.preventDefault();
@@ -41,6 +64,28 @@ function initHeader() {
       (document.getElementById('main') as HTMLElement | null)?.focus({ preventScroll: true });
     }),
   );
+}
+
+/**
+ * The phone action bar must never sit on top of what it offers: it steps aside while the closing
+ * band, a lead form or the footer (which carries the same contacts) is on screen, and while the
+ * keyboard is open.
+ */
+function initMobileBar() {
+  if (!document.querySelector('[data-mobile-bar]')) return;
+  const forms = document.querySelectorAll<HTMLElement>('#brief, #lead-form, [data-lead-form], [data-footer]');
+  const seen = new Set<Element>();
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) e.isIntersecting ? seen.add(e.target) : seen.delete(e.target);
+      html.classList.toggle('mbar-form', seen.size > 0);
+    },
+    { rootMargin: '-12% 0px -12% 0px' },
+  );
+  forms.forEach((f) => io.observe(f));
+  const typing = (e: Event) => (e.target as HTMLElement | null)?.matches?.('input:not([type="checkbox"]):not([type="radio"]), textarea, select');
+  document.addEventListener('focusin', (e) => typing(e) && html.classList.add('mbar-typing'));
+  document.addEventListener('focusout', () => html.classList.remove('mbar-typing'));
 }
 
 /** The pill in the header nav: rests on the current page, follows the pointer and keyboard focus. */

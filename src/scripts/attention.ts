@@ -1,11 +1,13 @@
-import { motionAllowed, onMotionChange } from './prefs';
+import { liteFx, motionAllowed, onMotionChange } from './prefs';
 import { onScroll } from './smooth';
 
 /**
  * Hero background — "topography of attention".
  * A heat field (where people look) rendered as a contour map: filled bands from ink to brand red
  * plus fine isolines. Peaks grow over the headline and the CTA in reading order (an eye-tracking
- * gaze), the visitor's pointer raises its own hill, and the terrain drifts slowly.
+ * gaze), the visitor's pointer raises its own hill, and the terrain drifts slowly. On touch screens,
+ * where there is no pointer, a fixation of its own scans the open field above the headline — the
+ * map plays like a recording — and a finger on the map takes it over.
  * Scrolling overheats the map: attention pools around the accent word and spreads until the
  * whole screen is brand red — the hand-off into the red "Why BUTTON" section.
  * WebGL2, one full-screen triangle; sleeps off-screen; static frame for reduced motion.
@@ -139,10 +141,20 @@ export function initAttention() {
   const pin = hero.closest<HTMLElement>('[data-progress]');
   let heat = 0;
   const asp = new Float32Array([1, 1, 1]);
+  // the open field above the headline (hero-relative px), where the touch-screen gaze wanders
+  const field = { x0: 0, x1: 0, y0: 0, y1: 0 };
 
   const measure = () => {
     const hr = hero.getBoundingClientRect();
     const k = Math.max(0.55, Math.min(1, hr.width / 1440));
+    const hud = hero.querySelector<HTMLElement>('.hero__hud')?.getBoundingClientRect();
+    const kick = hero.querySelector<HTMLElement>('.hero__kicker')?.getBoundingClientRect();
+    const pad = Math.min(72, hr.width * 0.16);
+    field.x0 = pad;
+    field.x1 = hr.width - pad;
+    field.y0 = (hud ? hud.bottom - hr.top : hr.height * 0.14) + 56;
+    field.y1 = (kick ? kick.top - hr.top : hr.height * 0.45) - 64;
+    if (field.y1 < field.y0 + 40) field.y1 = field.y0 + 40;
     fixes.forEach((f, i) => {
       const el = f.el();
       if (!el) {
@@ -262,18 +274,36 @@ export function initAttention() {
     const pulse = { x: -9999, y: -9999, age: 1 };
 
     let scale = 1;
+    const coarse = matchMedia('(pointer: coarse)').matches;
     const size = () => {
       const hr = hero!.getBoundingClientRect();
-      // Touch screens: fewer pixels for the full-screen shader; lines stay crisp enough at 1.25.
-      scale = Math.min(devicePixelRatio || 1, matchMedia('(pointer: coarse)').matches ? 1.25 : 1.5);
+      // Touch screens: the full-screen shader is drawn at CSS resolution — the map is soft by
+      // nature, and a phone GPU gets a quarter of the pixels it would shade at device resolution.
+      scale = Math.min(devicePixelRatio || 1, coarse ? 1 : 1.5);
       canvas!.width = Math.round(hr.width * scale);
       canvas!.height = Math.round(hr.height * scale);
       gl.viewport(0, 0, canvas!.width, canvas!.height);
     };
 
     const mouse = { x: -9999, y: -9999, z: 0, target: 0, tx: -9999, ty: -9999, last: 0 };
+    const auto = coarse || matchMedia('(hover: none)').matches;
+    const rnd = (n: number) => {
+      const v = Math.sin(n * 12.9898) * 43758.5453;
+      return v - Math.floor(v);
+    };
+    // one fixation every 1.9 s, alternating sides like reading; a slow drift inside each one
+    const gaze = (t: number) => {
+      const n = Math.floor(t / 1.9);
+      const side = n % 2 ? 0.52 + rnd(n) * 0.48 : rnd(n) * 0.46;
+      mouse.tx = field.x0 + (field.x1 - field.x0) * side + Math.sin(t * 1.3) * 7;
+      mouse.ty = field.y0 + (field.y1 - field.y0) * rnd(n + 0.37) + Math.cos(t * 1.1) * 6;
+      if (mouse.x < -999) {
+        mouse.x = mouse.tx;
+        mouse.y = mouse.ty;
+      }
+      mouse.target = 0.6;
+    };
     hero!.addEventListener('pointermove', (e) => {
-      if (e.pointerType === 'touch') return;
       const r = hero!.getBoundingClientRect();
       mouse.tx = e.clientX - r.left;
       mouse.ty = e.clientY - r.top;
@@ -291,6 +321,12 @@ export function initAttention() {
       pulse.x = e.clientX - r.left;
       pulse.y = e.clientY - r.top;
       pulse.age = 0;
+      if (e.pointerType === 'touch') {
+        mouse.tx = pulse.x;
+        mouse.ty = pulse.y;
+        mouse.target = 0.8;
+        mouse.last = performance.now();
+      }
       wakeMap();
     });
 
@@ -307,7 +343,10 @@ export function initAttention() {
         f.z = f.strength * e * (animate ? 1 + Math.sin(t * 0.6 + i * 1.7) * 0.06 : 1);
         pts.set([f.x, f.y, f.z, f.radius], i * 4);
       });
-      if (now - mouse.last > 1800) mouse.target = Math.max(0, mouse.target - dt * 0.4);
+      if (now - mouse.last > 1800) {
+        if (auto && animate && started && t > 0.9) gaze(t);
+        else mouse.target = Math.max(0, mouse.target - dt * 0.4);
+      }
       mouse.x += (mouse.tx - mouse.x) * Math.min(1, dt * 5);
       mouse.y += (mouse.ty - mouse.y) * Math.min(1, dt * 5);
       mouse.z += (mouse.target - mouse.z) * Math.min(1, dt * 2.5);
@@ -344,7 +383,9 @@ export function initAttention() {
       raf = 0;
       if (!visible || document.hidden) return;
       const idle = now - t0 > 5000 && mouse.target === 0 && mouse.z < 0.02 && pulse.age >= 1;
-      if (idle && now - lastDraw < 50) {
+      // phones: 30 fps for the intro, then 24 while the gaze wanders — the scroll thread gets the rest
+      const gap = coarse ? (idle ? 66 : now - t0 > 5000 ? 41 : 32) : idle ? 50 : 0;
+      if (gap && now - lastDraw < gap) {
         if (animate) raf = requestAnimationFrame(frame);
         return;
       }
@@ -357,7 +398,7 @@ export function initAttention() {
     };
 
     // scroll progress through the pinned hero drives the heat
-    if (pin)
+    if (pin && !liteFx())
       onScroll(() => {
         const r = pin.getBoundingClientRect();
         const total = r.height - innerHeight;

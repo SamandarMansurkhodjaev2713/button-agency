@@ -114,7 +114,7 @@ const words = splitWords(h.manifesto);
   }
   .mf__word span {
     display: inline-block;
-    translate: calc((var(--p) - 0.5) * var(--dir) * 34vw) 0;
+    translate: calc((var(--p) - 0.5) * var(--dir) * var(--drift, 34vw)) 0;
     will-change: translate;
   }
   .mf__row:nth-child(2) .mf__word {
@@ -173,6 +173,9 @@ const words = splitWords(h.manifesto);
     .mf__meta {
       grid-template-columns: minmax(0, 1fr);
       gap: 0.4rem;
+    }
+    .mf__row {
+      --drift: 8vw;
     }
   }
   @media (prefers-reduced-motion: reduce) {

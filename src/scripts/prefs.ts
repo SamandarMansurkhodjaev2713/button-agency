@@ -29,3 +29,11 @@ export function initMotionToggle() {
 }
 
 export const finePointer = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+/**
+ * Phones get the light version of scroll effects: sections do not hold and slide over each
+ * other, nothing is pinned, and scroll handlers work from cached geometry instead of measuring
+ * the page on every frame. The breakpoint matches the CSS that unpins the hero, the manifesto
+ * and the work gallery.
+ */
+export const liteFx = () => window.matchMedia('(max-width: 860px)').matches;
