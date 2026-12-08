@@ -1,6 +1,5 @@
-# BUTTON — Apache config for button-marketing-agency.uz (ahost.uz: nginx in front, Apache behind).
-# HTTPS and www → apex are already enforced by the nginx layer, so they are not repeated here
-# (doing it again behind the proxy would loop).
+# BUTTON — Apache config for button-marketing-agency.uz (ahost.uz cPanel: nginx in front, Apache behind).
+# The HTTPS / www rules are the ones the previous site ran on this server without loops.
 
 Options -Indexes
 DirectoryIndex index.html
@@ -9,17 +8,22 @@ ErrorDocument 404 /404.html
 <IfModule mod_rewrite.c>
   RewriteEngine On
 
-  # The root is a language gateway. Visitors and crawlers go straight to their language:
-  # Uzbek or English browsers to /uz/ or /en/, everyone else (and the old site's audience) to /ru/.
-  # 302 — the target depends on the visitor; "/" stays the hreflang x-default.
+  # HTTPS only, no www
+  RewriteCond %{HTTPS} off
+  RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+  RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+  RewriteRule ^(.*)$ https://%1/$1 [L,R=301]
+
+  # The root is a language gateway. Uzbek browsers go to /uz/; everyone else — the old site's
+  # Russian-speaking audience and the many English-language browsers in Tashkent — to /ru/.
+  # 302: the target depends on the visitor; "/" stays the hreflang x-default.
   RewriteCond %{HTTP:Accept-Language} ^uz [NC]
   RewriteRule ^$ /uz/ [R=302,L]
-  RewriteCond %{HTTP:Accept-Language} ^en [NC]
-  RewriteRule ^$ /en/ [R=302,L]
   RewriteRule ^$ /ru/ [R=302,L]
 
   # The old one-page site's addresses
   RewriteRule ^index\.(html?|php)$ /ru/ [R=301,L]
+  RewriteRule ^index_backup[^/]*\.html$ /ru/ [R=301,L]
 
   # Every page lives in a folder: add the trailing slash to folder URLs (one hop, on this host)
   RewriteCond %{REQUEST_FILENAME} -d
@@ -50,6 +54,7 @@ DirectorySlash Off
   <Else>
     Header set Cache-Control "public, max-age=0, must-revalidate"
   </Else>
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" env=HTTPS
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
 </IfModule>
