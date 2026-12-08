@@ -44,8 +44,10 @@ const groups = rows === 2 ? [clients.slice(0, half), clients.slice(half)] : [cli
 </section>
 
 <style>
-  /* An editorial ticker band: hairline-ruled rows of logos drifting in opposite directions. */
+  /* A band of client logos in their own colours: clean white cards drifting in two rows,
+     opposite directions, edge to edge (no hairlines or fades to muddy the white). */
   .logos {
+    --g: clamp(0.6rem, 1vw, 0.9rem);
     padding-block: clamp(2.5rem, 5vw, 4.5rem);
     overflow: hidden;
   }
@@ -63,16 +65,12 @@ const groups = rows === 2 ? [clients.slice(0, half), clients.slice(half)] : [cli
     max-width: 28ch;
   }
   .logos__rows {
-    border-block: 1px solid var(--line-strong);
-    mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+    display: grid;
+    gap: var(--g);
   }
   .logos__row {
     display: flex;
     overflow: hidden;
-  }
-  .logos__row + .logos__row {
-    border-top: 1px solid var(--line);
   }
   .logos__track {
     display: flex;
@@ -86,41 +84,39 @@ const groups = rows === 2 ? [clients.slice(0, half), clients.slice(half)] : [cli
   .logos__row:hover .logos__track {
     animation-play-state: paused;
   }
+  /* spacing as a margin on every card (not flex gap) so the two halves of the loop are identical
+     and the -50% marquee step lands seamlessly */
   .logos__track li {
     flex: none;
-    width: clamp(9.5rem, 14vw, 14rem);
+    width: clamp(8.5rem, 12.5vw, 12.5rem);
     aspect-ratio: 400 / 230;
-    display: grid;
-    place-items: center;
-    border-right: 1px solid var(--line);
-    overflow: hidden;
+    margin-right: var(--g);
   }
-  /* logos arrive on white plates: shown in their own colours on a light card; multiply melts
-     each file's off-white background into the card so every plate reads the same */
-  .logos__track li {
-    padding: clamp(0.45rem, 0.8vw, 0.7rem);
-  }
+  /* the files are logos on white: shown as they are on a white card; multiply melts any
+     off-white background into the card so every card reads the same */
   .logos__plate {
     display: grid;
     place-items: center;
     width: 100%;
     height: 100%;
-    border-radius: 0.6rem;
+    border-radius: clamp(0.7rem, 1vw, 1rem);
     background: #fff;
     overflow: hidden;
-    transition: transform 0.6s var(--ease-out);
+    transition: transform 0.5s var(--ease-out);
   }
   .logos__track img {
-    width: 92%;
+    width: 86%;
     height: auto;
     mix-blend-mode: multiply;
     transition: transform 0.6s var(--ease-out);
   }
-  .logos__track li:hover .logos__plate {
-    transform: translateY(-3px);
-  }
-  .logos__track li:hover img {
-    transform: scale(1.06);
+  @media (hover: hover) {
+    .logos__track li:hover .logos__plate {
+      transform: translateY(-3px);
+    }
+    .logos__track li:hover img {
+      transform: scale(1.05);
+    }
   }
   @media (prefers-reduced-motion: reduce) {
     .logos__row {
