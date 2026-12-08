@@ -1,7 +1,7 @@
 ---
 import { lp, type Locale } from '~/i18n/locales';
 import { t } from '~/i18n/ui';
-import { company, leads } from '~/config/site';
+import { analytics, company, leads } from '~/config/site';
 import Icon from './Icon.astro';
 
 interface Props {
@@ -21,6 +21,8 @@ const p = (s: string) => `${id}-${s}`;
   novalidate
   data-lead-form
   data-endpoint={leads.endpoint}
+  data-host-endpoint={leads.hostEndpoint}
+  data-host={analytics.host}
   data-source={source}
   data-lang={lang}
   data-telegram={company.telegram.url}

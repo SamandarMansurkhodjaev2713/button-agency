@@ -49,6 +49,15 @@ export const company = {
  */
 export const leads = {
   endpoint: 'https://button-brief-leads.sam4k27.workers.dev/api/brief',
+  /**
+   * On the production domain leads also go to the hosting's own handler (same origin, no CORS):
+   * the previous site's /api/lead.php, which posts them to the agency's Telegram chat.
+   * Contract: POST JSON { form_id, name, contact, niche, goalLabel, message, lang, page, ref, website: '' }
+   *   → { ok: true }
+   * The worker above only accepts the origins it lists; until the domain is added there, the
+   * hosting handler is what delivers.
+   */
+  hostEndpoint: '/api/lead.php',
 };
 
 /**

@@ -3,8 +3,9 @@ import { trackLead } from './analytics';
 
 /**
  * Lead capture: dialog + two-step form shared by every CTA on the site.
- * Delivery: the agency's existing lead worker (same contract as /brief/). If delivery cannot be
- * confirmed, the visitor gets a one-tap Telegram message with everything they typed — no lost lead.
+ * Delivery: the agency's lead worker (same contract as /brief/) and, on the production domain, the
+ * hosting's own handler that posts to the agency's Telegram chat — either one confirming is enough.
+ * If neither confirms, the visitor gets a one-tap Telegram message with everything they typed.
  */
 type I18n = {
   errors: Record<string, string>;
@@ -37,6 +38,8 @@ const prettyUz = (p: string) => {
 function setupForm(form: HTMLFormElement) {
   const i18n: I18n = JSON.parse(form.dataset.i18n || '{}');
   const endpoint = form.dataset.endpoint!;
+  const hostEndpoint = form.dataset.hostEndpoint;
+  const onHost = !!form.dataset.host && (location.hostname === form.dataset.host || location.hostname === 'www.' + form.dataset.host);
   const steps = [...form.querySelectorAll<HTMLFieldSetElement>('[data-step]')];
   const stepMarks = [...form.querySelectorAll<HTMLLIElement>('.lead__steps li')];
   const submit = form.querySelector<HTMLButtonElement>('[data-submit]')!;
@@ -183,26 +186,50 @@ function setupForm(form: HTMLFormElement) {
       const key = JSON.stringify(fields);
       const idk = idem.get(key) ?? crypto.randomUUID();
       idem.set(key, idk);
-      const res = await fetch(endpoint, {
+      const toWorker = fetch(endpoint, {
         method: 'POST',
         credentials: 'omit',
         redirect: 'error',
         headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idk },
         body: JSON.stringify({ ...fields, startedAt, website: '' }),
         signal: AbortSignal.timeout(12000),
-      });
-      const data = await res.json().catch(() => null);
-      const ok = res.ok && data && data.success === true && data.saved === true && typeof data.leadId === 'string';
-      if (!ok) {
-        if (res.status === 429) showError(i18n.errors.rate, true);
-        else if (res.status === 422 && data?.field) {
+      }).then(async (res) => ({ res, data: await res.json().catch(() => null) }));
+      // the hosting handler: same origin, straight to the agency's Telegram chat
+      const toHost =
+        onHost && hostEndpoint
+          ? fetch(hostEndpoint, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                form_id: 'site',
+                name: fields.name,
+                contact: fields.phone,
+                niche: fields.industry,
+                goalLabel: i18n.agencyOptions?.[fields.agency_status] || fields.agency_status,
+                message: [context, fields.company].filter(Boolean).join(' · '),
+                lang: document.documentElement.lang.slice(0, 2),
+                page: location.href,
+                ref: document.referrer,
+                website: '',
+              }),
+              signal: AbortSignal.timeout(15000),
+            }).then(async (res) => res.ok && (await res.json().catch(() => null))?.ok === true)
+          : Promise.resolve(false);
+      const [w, h] = await Promise.allSettled([toWorker, toHost]);
+      const res = w.status === 'fulfilled' ? w.value.res : null;
+      const data = w.status === 'fulfilled' ? w.value.data : null;
+      const workerOk = !!(res?.ok && data && data.success === true && data.saved === true && typeof data.leadId === 'string');
+      const hostOk = h.status === 'fulfilled' && h.value === true;
+      if (!workerOk && !hostOk) {
+        if (res?.status === 429) showError(i18n.errors.rate, true);
+        else if (res?.status === 422 && data?.field) {
           setError(data.field, validators[data.field]?.() || i18n.errors[data.field] || '');
           showError(i18n.errors.network, true);
         } else showError(i18n.errors.network, true);
         return;
       }
       done = true;
-      trackLead({ id: data.leadId, created: data.created !== false, source: form.dataset.source || 'site', context });
+      trackLead({ id: workerOk ? data.leadId : idk, created: workerOk ? data.created !== false : true, source: form.dataset.source || 'site', context });
       form.hidden = true;
       if (success) {
         const tg = success.querySelector<HTMLAnchorElement>('[data-success-telegram]');
