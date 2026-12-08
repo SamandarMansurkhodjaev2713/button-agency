@@ -31,7 +31,9 @@ const groups = rows === 2 ? [clients.slice(0, half), clients.slice(half)] : [cli
           <ul class="logos__track" role="list">
             {[...g, ...g].map((c, i) => (
               <li aria-hidden={i >= g.length ? 'true' : undefined}>
-                <img src={url(`/assets/logos/${c.file}.webp`)} alt={i >= g.length ? '' : c.name} width="400" height="250" loading="lazy" decoding="async" />
+                <span class="logos__plate">
+                  <img src={url(`/assets/logos/${c.file}.webp`)} alt={i >= g.length ? '' : c.name} width="400" height="250" loading="lazy" decoding="async" />
+                </span>
               </li>
             ))}
           </ul>
@@ -93,19 +95,31 @@ const groups = rows === 2 ? [clients.slice(0, half), clients.slice(half)] : [cli
     border-right: 1px solid var(--line);
     overflow: hidden;
   }
-  /* logos arrive on white plates: inverted and screened they sit on the dark page as white marks */
+  /* logos arrive on white plates: shown in their own colours on a light card; multiply melts
+     each file's off-white background into the card so every plate reads the same */
+  .logos__track li {
+    padding: clamp(0.45rem, 0.8vw, 0.7rem);
+  }
+  .logos__plate {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    border-radius: 0.6rem;
+    background: #fff;
+    overflow: hidden;
+    transition: transform 0.6s var(--ease-out);
+  }
   .logos__track img {
-    width: 84%;
+    width: 92%;
     height: auto;
-    filter: grayscale(1) invert(1) contrast(1.2);
-    mix-blend-mode: screen;
-    opacity: 0.66;
-    transition:
-      opacity 0.45s,
-      transform 0.6s var(--ease-out);
+    mix-blend-mode: multiply;
+    transition: transform 0.6s var(--ease-out);
+  }
+  .logos__track li:hover .logos__plate {
+    transform: translateY(-3px);
   }
   .logos__track li:hover img {
-    opacity: 1;
     transform: scale(1.06);
   }
   @media (prefers-reduced-motion: reduce) {
