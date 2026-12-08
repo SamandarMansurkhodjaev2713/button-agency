@@ -33,7 +33,7 @@ const lines = h.h1Lines.map((line) => {
 ---
 
 <section class="hero" data-hero data-section-theme="ink" data-theme="ink" aria-labelledby="hero-title">
-  <div class="hero__pin" data-progress="pin" data-progress-phone="off">
+  <div class="hero__pin" data-progress="pin">
     <div class="hero__sticky" data-attention>
       <canvas class="hero__heat" data-heat aria-hidden="true"></canvas>
 
@@ -79,19 +79,19 @@ const lines = h.h1Lines.map((line) => {
 </section>
 
 <script>
-  import { liteFx } from '~/scripts/prefs';
+  import { ensure, track } from '~/scripts/geom';
   import { onScroll } from '~/scripts/smooth';
 
   // once the map has overheated to red, the hero counts as a red section (header theme follows)
-  // — only where the hero is pinned; on phones it scrolls away like any other block
   const hero = document.querySelector<HTMLElement>('[data-hero]');
   const pin = hero?.querySelector<HTMLElement>('.hero__pin');
-  if (hero && pin && !liteFx()) {
+  if (hero && pin) {
     let red = false;
-    onScroll(() => {
-      const r = pin.getBoundingClientRect();
-      const total = r.height - innerHeight;
-      const nowRed = total > 0 && -r.top / total > 0.8;
+    const box = track(pin);
+    onScroll((y) => {
+      ensure();
+      const total = box.height - innerHeight;
+      const nowRed = total > 0 && (y - box.top) / total > 0.8;
       if (nowRed !== red) {
         red = nowRed;
         hero.dataset.sectionTheme = red ? 'red' : 'ink';
@@ -333,20 +333,6 @@ const lines = h.h1Lines.map((line) => {
     }
     .hero__lead {
       grid-column: 1 / -1;
-    }
-  }
-  /* phones: one screen, not pinned — no scroll-driven overheating, the page simply moves on */
-  @media (max-width: 860px) {
-    .hero__pin {
-      --p: 0 !important;
-      height: auto;
-    }
-    .hero__sticky {
-      position: relative;
-      height: auto;
-    }
-    .hero__flood {
-      display: none;
     }
   }
   @media (max-width: 760px) {

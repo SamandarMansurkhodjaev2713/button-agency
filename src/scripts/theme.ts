@@ -1,4 +1,4 @@
-import { liteFx } from './prefs';
+import { ensure, onMeasure, track } from './geom';
 import { getScroll, onScroll } from './smooth';
 
 /**
@@ -20,46 +20,18 @@ export function initTheme() {
       meta?.setAttribute('content', colors[theme] ?? colors.ink);
     }
   };
-  if (liteFx()) {
-    // phones: nothing is held or pinned, so section positions are plain document offsets —
-    // measure them when the page reflows, not on every scroll frame
-    let spans: [number, number][] = [];
-    const measure = () => {
-      const sy = window.scrollY;
-      spans = sections.map((s) => {
-        const r = s.getBoundingClientRect();
-        return [r.top + sy, r.bottom + sy];
-      });
-    };
-    const update = (y: number = getScroll()) => {
-      let theme = sections[0].dataset.sectionTheme!;
-      for (let i = 0; i < sections.length; i++) if (spans[i][0] - y <= LINE && spans[i][1] - y > LINE) theme = sections[i].dataset.sectionTheme!;
-      set(theme);
-    };
-    let queued = false;
-    const refresh = () => {
-      if (queued) return;
-      queued = true;
-      requestAnimationFrame(() => {
-        queued = false;
-        measure();
-        update();
-      });
-    };
-    measure();
-    onScroll((y) => update(y));
-    new ResizeObserver(refresh).observe(document.body);
-    addEventListener('resize', refresh, { passive: true });
-    return;
-  }
-  const update = () => {
+  // flow positions answer this even for held sections: a held block stays on screen exactly
+  // until the next block's top edge reaches the line, which is when its flow box ends there too
+  const boxes = sections.map((s) => track(s));
+  const update = (y: number = getScroll()) => {
+    ensure();
     let theme = sections[0].dataset.sectionTheme!;
-    for (const s of sections) {
-      const r = s.getBoundingClientRect();
-      if (r.top <= LINE && r.bottom > LINE) theme = s.dataset.sectionTheme!;
+    for (let i = 0; i < sections.length; i++) {
+      const top = boxes[i].top - y;
+      if (top <= LINE && top + boxes[i].height > LINE) theme = sections[i].dataset.sectionTheme!;
     }
     set(theme);
   };
-  onScroll(update);
-  addEventListener('resize', update, { passive: true });
+  onScroll((y) => update(y));
+  onMeasure(() => update());
 }

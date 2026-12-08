@@ -633,6 +633,12 @@ main > :not([data-enter='card']) {
 [data-hold][data-covering] {
   will-change: transform;
 }
+/* geometry is measured in the document flow: held blocks are released for the read (geom.ts) */
+html.fx-measure [data-hold] {
+  position: relative !important;
+  top: auto !important;
+  transform: none !important;
+}
 .hold-dim {
   position: absolute;
   inset: 0;

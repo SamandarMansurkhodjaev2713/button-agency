@@ -1,11 +1,13 @@
-import { liteFx, motionAllowed } from './prefs';
+import { motionAllowed } from './prefs';
+import { ensure, onMeasure, track, type Box } from './geom';
 import { getScroll, onScroll } from './smooth';
 
 /**
  * Scroll-linked progress for a handful of elements. Each [data-progress] element receives
  * --p (0 → 1) as it travels through the viewport; CSS does the rest (parallax, fills, pinned tracks).
- * Only elements near the viewport are measured, and only when the page actually scrolls or
- * resizes — an idle page runs no per-frame JavaScript.
+ * Positions come from geometry measured once per reflow (see geom.ts), so a scroll frame reads
+ * nothing from the layout: it is arithmetic and a few style writes for the elements near the
+ * viewport. An idle page runs no per-frame JavaScript.
  */
 type Item = {
   el: HTMLElement;
@@ -16,9 +18,9 @@ type Item = {
   steps: HTMLElement[];
   active: number;
   state: number;
-  /** cached document geometry (lite mode) and the values read in the current frame */
-  top: number;
-  height: number;
+  /** where the element sits in the document flow (shared, measured on reflow) */
+  box: Box;
+  /** position in the current frame */
   rt: number;
   rh: number;
 };
@@ -43,33 +45,19 @@ export function initScrollFx() {
     steps: el.dataset.progress === 'pin' ? [...el.querySelectorAll<HTMLElement>('[data-step]')] : [],
     active: -1,
     state: -1,
-    top: 0,
-    height: 0,
+    box: track(el),
     rt: 0,
     rh: 0,
   }));
 
-  // Phones: no holds, no arriving shapes, no pins. Cover sections are simply in place, and the
-  // few progress values that remain are computed from geometry measured once, not per frame.
-  const lite = liteFx();
-  let list = items;
-  if (lite) {
-    document.documentElement.classList.add('fx-lite');
-    for (const it of items) {
-      if (it.mode === 'cover') {
-        it.el.style.setProperty('--c', '1');
-        it.el.setAttribute('data-entered', '');
-      } else if (it.el.dataset.progressPhone === 'off') it.el.style.setProperty('--p', '0');
-    }
-    list = items.filter((i) => i.mode !== 'cover' && i.el.dataset.progressPhone !== 'off');
-  }
+  const list = items;
 
   // "cover" transitions: the section before a cover section is held in place (sticky at its
   // last screen) while the new one arrives over it. --h lets CSS compute the sticky offset;
   // a dim layer is added so the held section can sink into the dark.
   const moving = motionAllowed();
   const covers = items.filter((i) => i.mode === 'cover' && i.prev && i.prev.offsetHeight > 0);
-  if (moving && !lite && covers.length) {
+  if (moving && covers.length) {
     const ro = new ResizeObserver((entries) => {
       for (const e of entries) (e.target as HTMLElement).style.setProperty('--h', `${(e.target as HTMLElement).offsetHeight}px`);
     });
@@ -110,51 +98,19 @@ export function initScrollFx() {
     });
   };
 
-  // lite mode: where each element sits in the document (re-measured when the page reflows)
-  const measure = () => {
-    const sy = window.scrollY;
-    for (const it of list) {
-      const r = it.el.getBoundingClientRect();
-      it.top = r.top + sy;
-      it.height = r.height;
-    }
-  };
-  let measuring = false;
-  const remeasure = () => {
-    if (measuring) return;
-    measuring = true;
-    requestAnimationFrame(() => {
-      measuring = false;
-      measure();
-      compute();
-    });
-  };
-  if (lite) {
-    measure();
-    const main = document.getElementById('main');
-    if (main) new ResizeObserver(remeasure).observe(main);
-  }
-
-  const EPS = lite ? 0.008 : 0.0005;
+  const EPS = 0.0005;
   const compute = (sy: number = getScroll()) => {
     const vh = innerHeight;
-    // 1 — read everything first, so the writes below cannot force a layout between two reads
+    ensure();
     for (const it of list) {
-      // cover sections are always measured: their neighbours' state must be right after a jump
+      // cover sections are always computed: their neighbours' state must be right after a jump
       if (!it.visible && it.mode !== 'cover') {
         it.rt = NaN;
         continue;
       }
-      if (lite) {
-        it.rt = it.top - sy;
-        it.rh = it.height;
-      } else {
-        const r = it.el.getBoundingClientRect();
-        it.rt = r.top;
-        it.rh = r.height;
-      }
+      it.rt = it.box.top - sy;
+      it.rh = it.box.height;
     }
-    // 2 — write
     for (const it of list) {
       if (Number.isNaN(it.rt)) continue;
       const top = it.rt;
@@ -187,7 +143,7 @@ export function initScrollFx() {
         if (it.mode === 'cover') {
           it.el.style.setProperty('--c', p.toFixed(4));
           it.prev?.style.setProperty('--cover', p.toFixed(4));
-        } else it.el.style.setProperty('--p', p.toFixed(lite ? 2 : 4));
+        } else it.el.style.setProperty('--p', p.toFixed(4));
         it.last = p;
         if (it.steps.length) steps(it, p);
       }
@@ -216,5 +172,5 @@ export function initScrollFx() {
     if (!items.some((i) => i.mode === 'pin')) return;
   }
   onScroll((y) => compute(y));
-  addEventListener('resize', lite ? remeasure : kick, { passive: true });
+  onMeasure(() => compute());
 }

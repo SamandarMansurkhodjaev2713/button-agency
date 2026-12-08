@@ -1,4 +1,5 @@
-import { liteFx, motionAllowed, onMotionChange } from './prefs';
+import { motionAllowed, onMotionChange } from './prefs';
+import { ensure, track } from './geom';
 import { onScroll } from './smooth';
 
 /**
@@ -398,16 +399,23 @@ export function initAttention() {
     };
 
     // scroll progress through the pinned hero drives the heat
-    if (pin && !liteFx())
-      onScroll(() => {
-        const r = pin.getBoundingClientRect();
-        const total = r.height - innerHeight;
-        const h = total > 0 ? Math.max(0, Math.min(1, -r.top / total)) : 0;
+    if (pin) {
+      const box = track(pin);
+      onScroll((y) => {
+        ensure();
+        const total = box.height - innerHeight;
+        const h = total > 0 ? Math.max(0, Math.min(1, (y - box.top) / total)) : 0;
         if (Math.abs(h - heat) > 0.001) {
           heat = h;
-          if (!raf && visible) draw(performance.now());
+          // drawn in the scroll frame itself, so the overheating follows the finger exactly
+          // (the idle loop runs at a lower rate and would make it step)
+          if (visible) {
+            lastDraw = performance.now();
+            draw(lastDraw);
+          }
         }
       });
+    }
 
     size();
     new ResizeObserver(() => {
