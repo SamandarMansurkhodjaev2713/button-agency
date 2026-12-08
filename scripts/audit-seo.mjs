@@ -35,7 +35,7 @@ const warn = (f, m) => warns.push(`${f}: ${m}`);
 const walk = (d) => readdirSync(d).flatMap((n) => (statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]));
 const files = walk(dist);
 const htmlFiles = files.filter((f) => f.endsWith('.html'));
-const skip = (rel) => rel.startsWith('brief/') || rel === 'fps.html';
+const skip = (rel) => rel.startsWith('brief/') || rel === 'fps.html' || /^google[0-9a-f]+\.html$/.test(rel); // search-console verification files are not pages
 
 const pageUrl = (rel) => `${origin}${base}/${rel.replace(/index\.html$/, '')}`;
 const fileFor = (u) => {
