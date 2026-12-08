@@ -125,7 +125,11 @@ const h = d.home;
 
 <style>
   .wg {
-    --card: clamp(19rem, 30vw, 33rem);
+    /* room under the cards for the counter and its bar */
+    --hud: clamp(4.25rem, 9vh, 5.75rem);
+    /* the whole card — artwork, category, name, summary, metric — fits between the header and
+       the counter: the artwork's height is what is left after ~15rem of text */
+    --card: max(15.5rem, min(clamp(19rem, 30vw, 33rem), calc((100svh - var(--header-h) - var(--hud) - 18rem) * 0.8)));
     --gap: clamp(2rem, 4vw, 5rem);
     --intro: clamp(21rem, 34vw, 36rem);
     --overflow: calc(var(--intro) + var(--n) * (var(--card) + var(--gap)) + var(--gutter) * 2 - 100vw + 6vw);
@@ -142,6 +146,8 @@ const h = d.home;
     overflow: hidden;
     display: flex;
     align-items: center;
+    padding-top: var(--header-h);
+    padding-bottom: var(--hud);
   }
   .wg__track {
     display: flex;
@@ -175,18 +181,32 @@ const h = d.home;
     --ad: 0;
     flex: none;
     width: var(--card);
-    transform: translate3d(0, calc(var(--ad) * 3vh), 0) rotate(calc(var(--d) * 2.2deg)) scale(calc(1 - var(--ad) * 0.07));
+    transform: translate3d(0, calc(var(--ad) * 1.2vh), 0) rotate(calc(var(--d) * 2.2deg)) scale(calc(1 - var(--ad) * 0.07));
     transform-origin: 50% 100%;
   }
   .wg__item :global(.case-card__body) {
-    opacity: calc(1 - var(--ad) * 0.55);
+    opacity: calc(1 - var(--ad) * 0.45);
+  }
+  /* the name scales with the card, so a long client name breaks between words, not inside one */
+  .wg__item :global(.case-card__title) {
+    font-size: min(clamp(1.6rem, 2.5vw, 2.5rem), calc(var(--card) * 0.105));
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+  /* three lines of summary at most: the metric under it must stay above the counter */
+  .wg__item :global(.case-card__sum) {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
   }
 
   .wg__hud {
     position: absolute;
     left: var(--gutter);
     right: var(--gutter);
-    bottom: clamp(1.4rem, 3.5vh, 2.4rem);
+    bottom: clamp(1.1rem, 3vh, 2rem);
     display: flex;
     align-items: center;
     gap: 1rem;
@@ -293,7 +313,8 @@ const h = d.home;
     }
     .wg__item :global(.case-card__media) {
       aspect-ratio: auto;
-      height: min(116vw, calc(100svh - var(--header-h) - 12rem));
+      /* the name and the metric under the artwork stay above the docked action bar */
+      height: min(108vw, calc(100svh - var(--header-h) - 17rem - env(safe-area-inset-bottom)));
     }
     .wg__item :global(.case-card__sum) {
       display: none;
